@@ -213,22 +213,23 @@ for i,pts in enumerate([
     make_branch("Sacred tree • exposed root %02d"%i,pts,[0.35,0.18,0.025],bark_light)
 add_realistic_leaf_canopy(-2.45,-0.02,1201)
 
-# A smaller palm at the right edge anchors the far end of the Ramadan banner.
-make_branch("Right palm • tapered trunk",[(2.95,0.12,0.02),(2.98,0.12,1.05),(3.04,0.10,2.18),(3.00,0.08,3.22)],[0.55,0.43,0.30,0.20],bark)
-palm_green=pbr_material("Palm • deep green fronds",(0.045,0.20,0.075),0.0,0.72)
-for fi in range(9):
-    angle=math.tau*fi/9
-    dx,dy=math.cos(angle),math.sin(angle)
-    pts=[(3.00,0.08,2.66),(3.00+dx*0.42,0.08+dy*0.38,3.02),
-         (3.00+dx*0.92,0.08+dy*0.80,2.92),(3.00+dx*1.26,0.08+dy*1.02,2.55)]
-    make_branch("Right palm • arching frond %02d"%fi,pts,[0.18,0.14,0.075,0.006],palm_green)
-    # Paired narrow leaflets along each frond are true 3D tapered blades.
-    for k in range(1,9):
-        t=k/10
-        px=3.00+dx*(0.42+0.84*t); py=0.08+dy*(0.38+0.64*t); pz=3.55-0.63*t
-        for sign in (-1,1):
-            side_x=-dy*sign; side_y=dx*sign
-            make_branch("Right palm • leaflet",[(px,py,pz),(px+side_x*0.15,py+side_y*0.15,pz-0.10),(px+side_x*0.27,py+side_y*0.27,pz-0.24)],[0.05,0.035,0.002],palm_green)
+# A second mature broadleaf tree anchors the opposite end of the Ramadan rope.
+# It mirrors the old sacred tree's natural silhouette; no palm fronds or spiky leaves.
+make_branch("Right tree • mature curved trunk",[(2.98,0.12,0.02),(3.02,0.10,0.82),(2.90,0.08,1.62),(2.98,0.08,2.34),(3.08,0.10,2.82)],[1.00,0.82,0.58,0.34,0.12],bark)
+make_branch("Right tree • upper banner anchor limb",[(2.98,0.08,1.65),(3.30,0.08,2.18),(3.52,0.10,2.78),(3.60,0.12,3.62)],[0.38,0.25,0.14,0.035],bark)
+for i,pts in enumerate([
+ [(2.96,0.08,1.45),(2.58,0.04,1.92),(2.28,0.02,2.26),(2.10,0.04,2.48)],
+ [(2.98,0.08,1.76),(3.34,0.02,2.12),(3.78,0.05,2.38),(3.98,0.08,2.58)],
+ [(3.00,0.08,2.12),(2.78,0.12,2.55),(2.64,0.16,2.88),(2.58,0.18,3.08)],
+ [(3.04,0.08,2.35),(3.34,0.12,2.70),(3.62,0.18,2.94),(3.84,0.20,3.08)],
+]):
+    make_branch("Right tree • spreading limb %02d"%i,pts,[0.50,0.36,0.19,0.03],bark)
+for i,pts in enumerate([
+ [(2.98,0.08,0.12),(2.72,0.02,0.19),(2.48,-0.05,0.10)],
+ [(2.98,0.08,0.12),(3.20,-0.12,0.18),(3.42,-0.22,0.08)],
+]):
+    make_branch("Right tree • exposed root %02d"%i,pts,[0.32,0.16,0.02],bark_light)
+add_realistic_leaf_canopy(3.00,-0.02,2202)
 # Warm gold, emerald textile and night-ground materials.
 gold = pbr_material("Ramadan • brushed antique gold", (0.72, 0.39, 0.095), 0.82, 0.22)
 gold_light = pbr_material("Ramadan • engraved gold", (0.94, 0.68, 0.25), 0.72, 0.2)
