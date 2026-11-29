@@ -197,6 +197,7 @@ bark=pbr_material("Tree • deep weathered bark",(0.105,0.043,0.018),0.0,0.92)
 bark_light=pbr_material("Tree • raised warm bark",(0.22,0.095,0.035),0.0,0.88)
 # One large old tree on the left: curved trunk, exposed roots and branching limbs.
 make_branch("Sacred tree • main twisting trunk",[(-2.85,0.04,0.05),(-2.88,0.02,0.75),(-2.55,0.04,1.48),(-2.18,0.02,2.08),(-1.95,0.05,2.55)],[1.05,0.82,0.60,0.36,0.12],bark)
+make_branch("Sacred tree • high banner anchor limb",[(-2.55,0.06,1.58),(-2.92,0.08,2.20),(-3.24,0.10,2.86),(-3.48,0.10,3.68)],[0.36,0.25,0.14,0.035],bark)
 for i,pts in enumerate([
  [(-2.62,0.04,1.36),(-3.02,0.03,1.82),(-3.48,0.08,2.16),(-3.80,0.12,2.34)],
  [(-2.48,0.02,1.65),(-2.12,0.00,2.02),(-1.62,0.05,2.30),(-1.34,0.06,2.52)],
@@ -213,7 +214,7 @@ for i,pts in enumerate([
 add_realistic_leaf_canopy(-2.45,-0.02,1201)
 
 # A smaller palm at the right edge anchors the far end of the Ramadan banner.
-make_branch("Right palm • tapered trunk",[(2.95,0.12,0.02),(2.98,0.12,0.95),(3.04,0.10,1.95),(3.00,0.08,2.70)],[0.55,0.43,0.30,0.20],bark)
+make_branch("Right palm • tapered trunk",[(2.95,0.12,0.02),(2.98,0.12,1.05),(3.04,0.10,2.18),(3.00,0.08,3.22)],[0.55,0.43,0.30,0.20],bark)
 palm_green=pbr_material("Palm • deep green fronds",(0.045,0.20,0.075),0.0,0.72)
 for fi in range(9):
     angle=math.tau*fi/9
@@ -224,7 +225,7 @@ for fi in range(9):
     # Paired narrow leaflets along each frond are true 3D tapered blades.
     for k in range(1,9):
         t=k/10
-        px=3.00+dx*(0.42+0.84*t); py=0.08+dy*(0.38+0.64*t); pz=3.02-0.47*t
+        px=3.00+dx*(0.42+0.84*t); py=0.08+dy*(0.38+0.64*t); pz=3.55-0.63*t
         for sign in (-1,1):
             side_x=-dy*sign; side_y=dx*sign
             make_branch("Right palm • leaflet",[(px,py,pz),(px+side_x*0.15,py+side_y*0.15,pz-0.10),(px+side_x*0.27,py+side_y*0.27,pz-0.24)],[0.05,0.035,0.002],palm_green)
