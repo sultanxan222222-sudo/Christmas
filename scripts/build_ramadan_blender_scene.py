@@ -519,6 +519,58 @@ ground = bpy.context.object
 ground.name = "Midnight courtyard • ground"
 ground.data.materials.append(night_ground)
 
+# Reflective hand-laid courtyard: individually separated stone slabs in one mesh.
+pavers=[
+ pbr_material("Courtyard • midnight marble",(0.025,0.065,0.075),0.22,0.19),
+ pbr_material("Courtyard • blue-black marble",(0.012,0.035,0.052),0.26,0.16),
+ pbr_material("Courtyard • deep teal stone",(0.018,0.080,0.070),0.18,0.22),
+ pbr_material("Courtyard • warm reflection stone",(0.10,0.065,0.040),0.20,0.20),
+]
+tile_verts=[]; tile_faces=[]; tile_ids=[]
+cols,rows=18,12
+xmin,xmax=-3.95,3.95
+ymin,ymax=-2.85,1.85
+tw=(xmax-xmin)/cols; th=(ymax-ymin)/rows
+for row in range(rows):
+    for col in range(cols):
+        x0=xmin+col*tw+0.012; x1=xmin+(col+1)*tw-0.012
+        y0=ymin+row*th+0.012; y1=ymin+(row+1)*th-0.012
+        b=len(tile_verts)
+        tile_verts.extend([(x0,y0,0.006),(x1,y0,0.006),(x1,y1,0.006),(x0,y1,0.006)])
+        tile_faces.append((b,b+1,b+2,b+3))
+        tile_ids.append((col*3+row*5+(row%2)*7)%4)
+tile_mesh=bpy.data.meshes.new("Courtyard • individually laid reflective marble slabs")
+tile_mesh.from_pydata(tile_verts,[],tile_faces)
+for m in pavers: tile_mesh.materials.append(m)
+tile_mesh.update()
+tile_obj=bpy.data.objects.new("Courtyard • reflective geometric paving",tile_mesh)
+bpy.context.collection.objects.link(tile_obj)
+for poly,mi in zip(tile_mesh.polygons,tile_ids): poly.material_index=mi
+
+# Low flower beds along both edges, with stems, leaves and clustered ivory blossoms.
+flower_green=pbr_material("Garden • dark glossy leaves",(0.018,0.105,0.035),0.0,0.78)
+petal_mat=pbr_material("Garden • ivory flower petals",(0.94,0.86,0.68),0.0,0.72)
+petal_gold=pbr_material("Garden • amber flower centres",(0.98,0.58,0.12),0.0,0.58)
+flower_rng=random.Random(90217)
+for side in (-1,1):
+    for idx in range(25):
+        x=side*flower_rng.uniform(2.05,3.72)
+        y=flower_rng.uniform(-2.52,-0.85)
+        z=0.05
+        stem_height=flower_rng.uniform(0.10,0.22)
+        stem=make_branch("Garden • fine flower stem",[(x,y,z),(x+flower_rng.uniform(-0.04,0.04),y, z+stem_height)],[0.035,0.012],flower_green)
+        for leaf_side in (-1,1):
+            leaf=make_branch("Garden • pointed plant leaf",[(x,y,z+stem_height*0.35),(x+leaf_side*0.11,y,z+stem_height*0.55),(x+leaf_side*0.16,y,z+stem_height*0.58)],[0.05,0.035,0.002],flower_green)
+        top=(x,y,z+stem_height)
+        for petal in range(6):
+            a=math.tau*petal/6
+            px=x+0.055*math.cos(a); py=y+0.055*math.sin(a)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=0.034,location=(px,py,top[2]))
+            ob=bpy.context.object; ob.name="Garden • ivory blossom petal"
+            ob.scale=(1.0,0.72,0.42); ob.data.materials.append(petal_mat)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=0.025,location=(x,y,top[2]+0.01))
+        center=bpy.context.object; center.name="Garden • golden blossom centre"; center.data.materials.append(petal_gold)
+
 # A physically modelled rope and seven cloth pennants, one letter per pennant.
 curve = bpy.data.curves.new("Gold rope • rounded cord", "CURVE")
 curve.dimensions = "3D"
@@ -546,7 +598,7 @@ def make_flag(index, letter, x):
             wave = 0.055 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.055 * math.sin(u * math.pi)
             z = 3.58 - v * 0.62 + sag * v
-            verts.append((x + (u - 0.5) * width, -1.13 + wave, z))
+            verts.append((x + (u - 0.5) * width, -0.80 + wave, z))
     for iz in range(nz):
         for ix in range(nx):
             a = iz * (nx + 1) + ix
@@ -617,7 +669,7 @@ for i in range(32, -1, -1):
     x = offset + inner_r * math.cos(a)
     y = inner_r * math.sin(a)
     crescent_points.append((x, y))
-moon = extruded_polygon("Golden crescent moon", crescent_points, 0.09, gold_light, (2.05, -0.3, 2.12))
+moon = extruded_polygon("Golden crescent moon", crescent_points, 0.09, gold_light, (0.05, 0.65, 3.78))
 moon.rotation_euler.x = math.radians(90)
 
 star_points = []
@@ -625,7 +677,7 @@ for i in range(10):
     a = math.pi / 2 + i * math.pi / 5
     r = 0.19 if i % 2 == 0 else 0.082
     star_points.append((r * math.cos(a), r * math.sin(a)))
-star = extruded_polygon("Golden five-point star", star_points, 0.07, gold_light, (2.56, -0.3, 2.30))
+star = extruded_polygon("Golden five-point star", star_points, 0.07, gold_light, (0.64, 0.65, 3.95))
 star.rotation_euler.x = math.radians(90)
 
 # Hand-finished 3D brass detailing around both lantern glass chambers:
@@ -799,10 +851,10 @@ scene.world.color = (0.002, 0.004, 0.012)
 scene.world.use_nodes = True
 world_bg = scene.world.node_tree.nodes.get("Background")
 world_bg.inputs["Color"].default_value = (0.0015, 0.004, 0.018, 1.0)
-world_bg.inputs["Strength"].default_value = 0.055
+world_bg.inputs["Strength"].default_value = 0.16
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = 0.15
+scene.view_settings.exposure = 0.45
 scene.view_settings.gamma = 1.0
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
@@ -818,13 +870,13 @@ elif "BLENDER_EEVEE" in available_engines:
 camera_data = bpy.data.cameras.new("Ramadan hero preview camera")
 camera = bpy.data.objects.new("Ramadan hero preview camera", camera_data)
 scene.collection.objects.link(camera)
-camera.location = (3.1, -11.8, 4.9)
-target = Vector((0.0, -0.15, 1.48))
+camera.location = (2.25, -13.2, 5.55)
+target = Vector((0.0, -0.10, 1.95))
 camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-camera_data.lens = 48
+camera_data.lens = 38
 scene.camera = camera
 key_data = bpy.data.lights.new("Preview softbox key", "AREA")
-key_data.energy = 1900
+key_data.energy = 2400
 key_data.shape = "DISK"
 key_data.size = 7.0
 key_obj = bpy.data.objects.new("Preview softbox key", key_data)
@@ -832,7 +884,7 @@ scene.collection.objects.link(key_obj)
 key_obj.location = (-5.0, -3.0, 8.5)
 # Warm frontal fill lifts the mosque facade, kitten and brass lanterns out of shadow.
 fill_data = bpy.data.lights.new("Warm courtyard fill", "AREA")
-fill_data.energy = 950
+fill_data.energy = 1400
 fill_data.color = (1.0, 0.72, 0.46)
 fill_data.shape = "DISK"
 fill_data.size = 5.0
