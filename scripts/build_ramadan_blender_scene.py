@@ -597,7 +597,7 @@ def make_flag(index, letter, x):
             # Real cloth curvature and a gently scalloped lower edge.
             wave = 0.055 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.055 * math.sin(u * math.pi)
-            z = 3.58 - v * 0.62 + sag * v
+            z = (3.66 + 0.26 * min(1.0,abs(x)/3.40)) - v * 0.62 + sag * v
             verts.append((x + (u - 0.5) * width, -0.80 + wave, z))
     for iz in range(nz):
         for ix in range(nx):
@@ -635,8 +635,54 @@ def make_flag(index, letter, x):
     text_obj.rotation_euler = (math.radians(90), 0, 0)
     text_obj.data.materials.append(gold_light)
 
-for i, letter in enumerate("РАМАДАН"):
-    make_flag(i, letter, -1.50 + i * 0.50)
+
+# One broad central embroidered Ramadan banner, with smaller ornamental side pennants.
+def make_hero_banner():
+    width,height=2.35,0.70; nx,nz=32,18
+    verts=[]; faces=[]
+    for iz in range(nz+1):
+        v=iz/nz
+        for ix in range(nx+1):
+            u=ix/nx
+            x=(u-0.5)*width
+            wave=0.035*math.sin(u*math.tau*2.0)*v
+            sag=0.065*math.sin(math.pi*u)
+            z=3.66-v*height+sag*v
+            verts.append((x,-0.835+wave,z))
+    for iz in range(nz):
+        for ix in range(nx):
+            a=iz*(nx+1)+ix
+            faces.append((a,a+1,a+nx+2,a+nx+1))
+    mesh=bpy.data.meshes.new("Central Ramadan banner • woven cloth")
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(emerald); mesh.update()
+    cloth=bpy.data.objects.new("Central embroidered banner • RAMADAN",mesh)
+    bpy.context.collection.objects.link(cloth)
+    solid=cloth.modifiers.new("Woven banner thickness","SOLIDIFY"); solid.thickness=0.012
+    # Cloth sways gently while the top edge remains fixed to the rope.
+    for frame,rot in [(1,0),(16,math.radians(2.0)),(32,math.radians(-2.0)),(48,math.radians(1.2)),(60,0)]:
+        cloth.rotation_euler.y=rot; cloth.keyframe_insert(data_path="rotation_euler",frame=frame)
+    # Gold embroidered border rails along the edges.
+    for side in (-1,1):
+        x=side*width/2
+        make_branch("Banner • gold embroidered side border",[(x,-0.86,3.66),(x,-0.86,3.30),(x,-0.86,2.96)],[0.10,0.08,0.02],gold_light)
+    make_branch("Banner • gold lower embroidered border",[(-width/2,-0.86,2.96),(0,-0.86,2.90),(width/2,-0.86,2.96)],[0.07,0.09,0.07],gold_light)
+    text_curve=bpy.data.curves.new("Banner lettering • RAMADAN","FONT")
+    text_curve.body="РАМАДАН"; text_curve.align_x="CENTER"; text_curve.align_y="CENTER"
+    text_curve.size=0.43; text_curve.extrude=0.008; text_curve.bevel_depth=0.002
+    text_obj=bpy.data.objects.new("Banner • raised golden РАМАДАН lettering",text_curve)
+    bpy.context.collection.objects.link(text_obj)
+    text_obj.location=(0,-0.87,3.30); text_obj.rotation_euler=(math.radians(90),0,0); text_obj.data.materials.append(gold_light)
+    # Decorative crescent medallions at both ends of the main banner.
+    for x in (-0.94,0.94):
+        bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=8,major_radius=0.085,minor_radius=0.012,location=(x,-0.875,3.32),rotation=(math.radians(90),0,0))
+        ring=bpy.context.object; ring.name="Banner • gold crescent medallion rim"; ring.data.materials.append(gold)
+make_hero_banner()
+# Smaller side pennants remain physically tied to the same curved suspension rope.
+for i,x in enumerate((-2.55,-2.05,2.05,2.55)):
+    make_flag(i,"✦",x)
+# Gold tie loops physically join the rope to the branch and palm anchors.
+make_branch("Banner • left anchor tie",[(-3.40,-0.78,3.92),(-3.43,-0.82,3.76),(-3.46,-0.74,3.64)],[0.55,0.30,0.08],gold_light)
+make_branch("Banner • right anchor tie",[(3.00,-0.78,3.62),(3.05,-0.82,3.48),(3.06,-0.74,3.40)],[0.55,0.30,0.08],gold_light)
 
 # Extruded crescent mesh and a five-point star: actual 3D objects, not sprites.
 def extruded_polygon(name, points, depth, material, location):
