@@ -610,10 +610,10 @@ def make_flag(index, letter, x):
         for ix in range(nx + 1):
             u = ix / nx
             # The cloth narrows toward its lower half and finishes in a distinct V-tip.
-            taper = 1.0 - 0.22 * v
+            taper = 1.0 - 0.90 * (v ** 1.35)
             wave = 0.045 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.035 * math.sin(u * math.pi) * v
-            pointed_tail = 0.58 * math.sin(math.pi * u) * (v ** 2.8)
+            pointed_tail = 0.16 * math.sin(math.pi * u) * (v ** 3.0)
             px = x + (u - 0.5) * width * taper
             pz = top_z - v * height - pointed_tail + sag
             verts.append((px, -0.805 + wave, pz))
@@ -635,9 +635,9 @@ def make_flag(index, letter, x):
     # Gold piping traces the unmistakable pointed silhouette.
     edge_points = [
         (x - width * 0.50, -0.835, top_z),
-        (x - width * 0.42, -0.835, top_z - height * 0.54),
-        (x, -0.835, top_z - height - 0.56),
-        (x + width * 0.42, -0.835, top_z - height * 0.54),
+        (x - width * 0.30, -0.835, top_z - height * 0.48),
+        (x, -0.835, top_z - height - 0.14),
+        (x + width * 0.30, -0.835, top_z - height * 0.48),
         (x + width * 0.50, -0.835, top_z),
     ]
     piping = make_branch("Pennant • fine gold embroidered outline", edge_points,
