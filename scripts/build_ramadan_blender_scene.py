@@ -920,7 +920,7 @@ for index in range(140):
 
 # A subtle breathing motion for the sleeping kitten.
 for frame, factor in [(1, 1.0), (30, 1.018), (60, 1.0)]:
-    cat_root.scale = (2.95 * factor, 2.95, 2.95 * factor)
+    cat_root.scale = (1.0 * factor, 1.0, 1.0 * factor)
     cat_root.keyframe_insert(data_path="scale", frame=frame)
 
 # Keep the scene in a gentle looping animation range.
@@ -931,8 +931,8 @@ scene.render.fps = 30
 scene.world.color = (0.002, 0.004, 0.012)
 scene.world.use_nodes = True
 world_bg = scene.world.node_tree.nodes.get("Background")
-world_bg.inputs["Color"].default_value = (0.0015, 0.004, 0.018, 1.0)
-world_bg.inputs["Strength"].default_value = 0.16
+world_bg.inputs["Color"].default_value = (0.008, 0.022, 0.075, 1.0)
+world_bg.inputs["Strength"].default_value = 0.42
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 scene.view_settings.exposure = 0.45
@@ -951,10 +951,10 @@ elif "BLENDER_EEVEE" in available_engines:
 camera_data = bpy.data.cameras.new("Ramadan hero preview camera")
 camera = bpy.data.objects.new("Ramadan hero preview camera", camera_data)
 scene.collection.objects.link(camera)
-camera.location = (2.15, -12.7, 5.65)
-target = Vector((0.0, -0.10, 1.95))
+camera.location = (0.65, -12.7, 5.25)
+target = Vector((0.0, -0.10, 1.78))
 camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-camera_data.lens = 50
+camera_data.lens = 43
 scene.camera = camera
 key_data = bpy.data.lights.new("Preview softbox key", "AREA")
 key_data.energy = 2400
