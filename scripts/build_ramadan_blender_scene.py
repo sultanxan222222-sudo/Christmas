@@ -93,44 +93,26 @@ def tint_mosque(objects):
                     bsdf.inputs["Coat Weight"].default_value = 0.22
             obj.data.materials[slot_index] = emerald_mat
 
-# Imported high-detail licensed source models.
-mosque_root, mosque_objects = import_group(
-    "mosque_two_minarets.glb", "Emerald Ottoman mosque", 0.073, (0.0, 0.0, 0.0)
-)
-tint_mosque(mosque_objects)
+# The hero models are authored directly below as original Blender geometry.
+# Do not import low-detail placeholder source meshes into the final render.
+def make_empty(name, location=(0,0,0)):
+    ob=bpy.data.objects.new(name,None)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location=location
+    return ob
 
-# Two mature broad-canopy trees frame the courtyard and physically anchor the banner rope.
-tree_root, tree_objects = import_group(
-    "broadleaf_canopy_tree.glb", "Blessed-tree-inspired left broad canopy", 0.145, (-2.42, -0.48, 0.0)
-)
-tree_right_root, tree_right_objects = import_group(
-    "broadleaf_canopy_tree.glb", "Right banner-anchor broad canopy", 0.145, (2.42, -0.48, 0.0)
-)
-# Improve foliage readability while retaining the source meshes and textures.
-for tree_obj in tree_objects + tree_right_objects:
-    if tree_obj.type == "MESH":
-        for tree_mat in tree_obj.data.materials:
-            if tree_mat and tree_mat.use_nodes:
-                tree_bsdf = tree_mat.node_tree.nodes.get("Principled BSDF")
-                if tree_bsdf:
-                    tree_base = tree_bsdf.inputs.get("Base Color")
-                    if tree_base and not tree_base.is_linked:
-                        rgba = list(tree_base.default_value)
-                        tree_base.default_value = (min(1.0, rgba[0] * 1.65 + 0.025),
-                                                   min(1.0, rgba[1] * 1.65 + 0.025),
-                                                   min(1.0, rgba[2] * 1.65 + 0.025), rgba[3])
-                    tree_rough = tree_bsdf.inputs.get("Roughness")
-                    if tree_rough:
-                        tree_rough.default_value = 0.72
-cat_root, cat_objects = import_group(
-    "sleeping_cat.glb", "Sleeping kitten • clearly visible hero animal", 2.95, (-1.86, -1.34, 0.02)
-)
-lantern_left_root, lantern_left_objects = import_group(
-    "brass_hurricane_lantern.glb", "Left brass lantern", 3.65, (-0.98, -2.25, 0.0)
-)
-lantern_right_root, lantern_right_objects = import_group(
-    "brass_hurricane_lantern.glb", "Right brass lantern", 3.65, (0.98, -2.25, 0.0)
-)
+mosque_root=make_empty("Ramadan mosque • handcrafted master model")
+tree_root=make_empty("Blessed tree • handcrafted master model")
+tree_right_root=make_empty("Palm anchor • handcrafted master model")
+cat_root=make_empty("Sleeping kitten • handcrafted master model")
+lantern_left_root=make_empty("Left ornate lantern • handcrafted master model")
+lantern_right_root=make_empty("Right ornate lantern • handcrafted master model")
+mosque_objects=[]
+tree_objects=[]
+tree_right_objects=[]
+cat_objects=[]
+lantern_left_objects=[]
+lantern_right_objects=[]
 
 # Dense, layered broadleaf foliage overlay with curved individual leaves.
 def add_realistic_leaf_canopy(cx, cy, seed):
