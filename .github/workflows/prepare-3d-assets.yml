@@ -73,10 +73,17 @@ jobs:
           path: ramadan-3d-preview.png
           if-no-files-found: error
           retention-days: 14
+      - name: Upload editable Blender project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ramadan-Dream-Blender-Project
+          path: ramadan-dream-luxury-scene.blend
+          if-no-files-found: error
+          retention-days: 30
       - name: Package validated 3D assets
         run: |
-          cd app/src/main/assets
-          zip -r "$GITHUB_WORKSPACE/ramadan-3d-models.zip" models
+          cd "$GITHUB_WORKSPACE"
+          zip -r ramadan-3d-models.zip app/src/main/assets/models ramadan-dream-luxury-scene.blend
       - name: Add validated models to the launcher source
         run: |
           mkdir -p app/src/main/assets/models
