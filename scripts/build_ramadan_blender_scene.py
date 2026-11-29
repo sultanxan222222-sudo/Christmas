@@ -239,9 +239,9 @@ night_ground = pbr_material("Ramadan • midnight garden stone", (0.012, 0.035, 
 flame_mat = pbr_material("Ramadan • living amber flame", (1.0, 0.19, 0.018), 0.0, 0.25, (1.0, 0.13, 0.008))
 
 # Bespoke sleeping ginger-and-cream kitten, sculpted as separate organic 3D forms.
-cat_cream=pbr_material("Kitten • warm cream coat",(0.83,0.66,0.48),0.0,0.92)
+cat_cream=pbr_material("Kitten • warm cream coat",(0.70,0.48,0.29),0.0,0.92)
 cat_white=pbr_material("Kitten • ivory muzzle and paws",(0.97,0.90,0.78),0.0,0.92)
-cat_ginger=pbr_material("Kitten • soft ginger patches",(0.53,0.23,0.075),0.0,0.88)
+cat_ginger=pbr_material("Kitten • soft ginger patches",(0.34,0.12,0.035),0.0,0.88)
 cat_pink=pbr_material("Kitten • muted rose nose and ears",(0.60,0.24,0.22),0.0,0.82)
 cat_dark=pbr_material("Kitten • closed eyelids",(0.035,0.016,0.012),0.0,0.82)
 def kitten_sphere(name,loc,scale,mat,rotation=(0,0,0)):
@@ -250,19 +250,27 @@ def kitten_sphere(name,loc,scale,mat,rotation=(0,0,0)):
     bpy.ops.object.shade_smooth(); ob.data.materials.append(mat); ob.parent=cat_root
     return ob
 # Low curled body, gently tucked head, tiny ears rather than upright rabbit-like ears.
-kitten_sphere("Kitten • curled body",(-2.55,-1.62,0.205),(0.48,0.28,0.205),cat_cream)
-kitten_sphere("Kitten • ginger saddle patch",(-2.69,-1.61,0.355),(0.29,0.22,0.055),cat_ginger)
-kitten_sphere("Kitten • soft chest",( -2.24,-1.72,0.19),(0.23,0.22,0.17),cat_white)
-kitten_sphere("Kitten • resting head",(-2.14,-1.53,0.315),(0.235,0.205,0.185),cat_ginger)
-kitten_sphere("Kitten • muzzle left",(-1.98,-1.686,0.265),(0.084,0.068,0.058),cat_white)
-kitten_sphere("Kitten • muzzle right",(-2.09,-1.686,0.265),(0.084,0.068,0.058),cat_white)
-kitten_sphere("Kitten • pink nose",(-1.94,-1.765,0.284),(0.025,0.018,0.018),cat_pink)
+kitten_sphere("Kitten • curled body",(-2.58,-1.62,0.225),(0.56,0.31,0.225),cat_cream)
+kitten_sphere("Kitten • ginger saddle patch",(-2.72,-1.61,0.385),(0.34,0.235,0.065),cat_ginger)
+kitten_sphere("Kitten • soft chest",( -2.20,-1.73,0.22),(0.25,0.23,0.18),cat_white)
+kitten_sphere("Kitten • resting head",(-2.06,-1.56,0.365),(0.265,0.225,0.215),cat_ginger)
+kitten_sphere("Kitten • muzzle left",(-1.94,-1.755,0.295),(0.095,0.075,0.065),cat_white)
+kitten_sphere("Kitten • muzzle right",(-2.07,-1.755,0.295),(0.095,0.075,0.065),cat_white)
+kitten_sphere("Kitten • pink nose",(-1.99,-1.835,0.315),(0.032,0.020,0.024),cat_pink)
+# Clearly pointed ears and visible sleeping facial features, facing the fixed camera.
 for side in (-1,1):
-    ear=kitten_sphere("Kitten • small rounded ear",(-2.25+side*0.17,-1.51,0.445),(0.055,0.048,0.068),cat_ginger,(0,side*math.radians(-18),side*math.radians(8)))
-    kitten_sphere("Kitten • inner ear",(-2.25+side*0.17,-1.552,0.449),(0.027,0.010,0.036),cat_pink)
-    # Closed eyelid follows the downward slope of a sleeping face.
-    eyelid=make_branch("Kitten • closed eyelid", [(-2.10+side*0.10,-1.724,0.342),(-2.055+side*0.10,-1.735,0.330),(-2.01+side*0.10,-1.724,0.342)],[0.08,0.10,0.05],cat_dark)
-    eyelid.parent=cat_root
+    ex=-2.06+side*0.17
+    ear_verts=[(ex-0.105,-1.655,0.48),(ex+0.105,-1.655,0.48),(ex,-1.64,0.69),
+               (ex-0.105,-1.715,0.48),(ex+0.105,-1.715,0.48),(ex,-1.69,0.69)]
+    ear_mesh=bpy.data.meshes.new("Kitten • pointed ear mesh")
+    ear_mesh.from_pydata(ear_verts,[],[(0,1,2),(3,5,4),(0,3,4,1),(1,4,5,2),(2,5,3,0)])
+    ear_mesh.materials.append(cat_ginger); ear_mesh.update()
+    ear_obj=bpy.data.objects.new("Kitten • pointed ginger ear",ear_mesh)
+    bpy.context.collection.objects.link(ear_obj); ear_obj.parent=cat_root
+    kitten_sphere("Kitten • inner ear", (ex,-1.724,0.535),(0.052,0.012,0.092),cat_pink)
+    kitten_sphere("Kitten • closed eye",(-2.15+side*0.16,-1.765,0.405),(0.052,0.018,0.018),cat_dark)
+mouth=make_branch("Kitten • tiny sleeping mouth",[(-2.01,-1.842,0.285),(-1.99,-1.85,0.27),(-1.97,-1.842,0.285)],[0.12,0.10,0.04],cat_dark)
+mouth.parent=cat_root
 for x in (-2.35,-2.06):
     kitten_sphere("Kitten • tucked front paw",(x,-1.78,0.10),(0.13,0.10,0.075),cat_white)
     kitten_sphere("Kitten • hind paw",(x-0.22,-1.47,0.09),(0.095,0.075,0.055),cat_cream)
@@ -591,7 +599,7 @@ bpy.context.collection.objects.link(rope)
 rope.data.materials.append(gold)
 
 def make_flag(index, letter, x):
-    width, height = 0.43, 0.49
+    width, height = 0.36, 0.55
     nx, nz = 12, 14
     verts, faces = [], []
     for iz in range(nz + 1):
@@ -601,7 +609,7 @@ def make_flag(index, letter, x):
             # Real cloth curvature and a gently scalloped lower edge.
             wave = 0.055 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.055 * math.sin(u * math.pi)
-            pointed_tail = 0.105 * math.sin(math.pi * u) * (v ** 5)
+            pointed_tail = 0.30 * math.sin(math.pi * u) * (v ** 4)
             z = (3.66 + 0.26 * min(1.0,abs(x)/3.40)) - v * 0.62 + sag * v - pointed_tail
             verts.append((x + (u - 0.5) * width, -0.80 + wave, z))
     for iz in range(nz):
