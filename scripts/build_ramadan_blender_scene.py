@@ -234,6 +234,48 @@ emerald = pbr_material("Ramadan • deep emerald silk", (0.012, 0.18, 0.105), 0.
 night_ground = pbr_material("Ramadan • midnight garden stone", (0.012, 0.035, 0.029), 0.18, 0.34)
 flame_mat = pbr_material("Ramadan • living amber flame", (1.0, 0.19, 0.018), 0.0, 0.25, (1.0, 0.13, 0.008))
 
+# Bespoke sleeping ginger-and-cream kitten, sculpted as separate organic 3D forms.
+cat_cream=pbr_material("Kitten • warm cream coat",(0.83,0.66,0.48),0.0,0.92)
+cat_white=pbr_material("Kitten • ivory muzzle and paws",(0.97,0.90,0.78),0.0,0.92)
+cat_ginger=pbr_material("Kitten • soft ginger patches",(0.53,0.23,0.075),0.0,0.88)
+cat_pink=pbr_material("Kitten • muted rose nose and ears",(0.60,0.24,0.22),0.0,0.82)
+cat_dark=pbr_material("Kitten • closed eyelids",(0.035,0.016,0.012),0.0,0.82)
+def kitten_sphere(name,loc,scale,mat,rotation=(0,0,0)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=24,location=loc)
+    ob=bpy.context.object; ob.name=name; ob.scale=scale; ob.rotation_euler=rotation
+    bpy.ops.object.shade_smooth(); ob.data.materials.append(mat); ob.parent=cat_root
+    return ob
+# Low curled body, gently tucked head, tiny ears rather than upright rabbit-like ears.
+kitten_sphere("Kitten • curled body",(-2.55,-1.62,0.205),(0.48,0.28,0.205),cat_cream)
+kitten_sphere("Kitten • ginger saddle patch",(-2.69,-1.61,0.355),(0.29,0.22,0.055),cat_ginger)
+kitten_sphere("Kitten • soft chest",( -2.24,-1.72,0.19),(0.23,0.22,0.17),cat_white)
+kitten_sphere("Kitten • resting head",(-2.14,-1.53,0.315),(0.235,0.205,0.185),cat_ginger)
+kitten_sphere("Kitten • muzzle left",(-1.98,-1.686,0.265),(0.105,0.09,0.075),cat_white)
+kitten_sphere("Kitten • muzzle right",(-2.09,-1.686,0.265),(0.105,0.09,0.075),cat_white)
+kitten_sphere("Kitten • pink nose",(-1.94,-1.765,0.284),(0.025,0.018,0.018),cat_pink)
+for side in (-1,1):
+    ear=kitten_sphere("Kitten • small rounded ear",(-2.25+side*0.19,-1.51,0.468),(0.075,0.065,0.094),cat_ginger,(0,side*math.radians(-18),side*math.radians(8)))
+    kitten_sphere("Kitten • inner ear",(-2.25+side*0.19,-1.565,0.475),(0.038,0.013,0.050),cat_pink)
+    # Closed eyelid follows the downward slope of a sleeping face.
+    eyelid=make_branch("Kitten • closed eyelid", [(-2.10+side*0.10,-1.724,0.342),(-2.055+side*0.10,-1.735,0.330),(-2.01+side*0.10,-1.724,0.342)],[0.30,0.50,0.18],cat_dark)
+    eyelid.parent=cat_root
+for x in (-2.35,-2.06):
+    kitten_sphere("Kitten • tucked front paw",(x,-1.78,0.10),(0.13,0.10,0.075),cat_white)
+    kitten_sphere("Kitten • hind paw",(x-0.22,-1.47,0.09),(0.12,0.095,0.07),cat_cream)
+# Three delicate whiskers on each side, visible in close inspection.
+for side in (-1,1):
+    for k in range(3):
+        z=0.26+k*0.018
+        whisker=make_branch("Kitten • whisker", [(-2.01,-1.78,z),(-2.01+side*0.15,-1.79,z+0.025-k*0.012),(-2.01+side*0.23,-1.78,z+0.03-k*0.016)],[0.06,0.04,0.004],cat_white)
+        whisker.parent=cat_root
+tail_curve=bpy.data.curves.new("Kitten • curling tail","CURVE")
+tail_curve.dimensions="3D"; tail_curve.bevel_depth=0.055; tail_curve.bevel_resolution=6
+sp=tail_curve.splines.new("BEZIER"); sp.bezier_points.add(4)
+for bp,co,r in zip(sp.bezier_points,[(-2.92,-1.58,0.19),(-3.16,-1.52,0.25),(-3.22,-1.34,0.39),(-3.05,-1.23,0.41),(-2.94,-1.34,0.31)],[1.0,0.95,0.85,0.7,0.25]):
+    bp.co=co; bp.radius=r; bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
+tail=bpy.data.objects.new("Kitten • softly curled tail",tail_curve)
+bpy.context.collection.objects.link(tail); tail.data.materials.append(cat_ginger); tail.parent=cat_root
+
 # Hand-built architectural facade layer: custom meshwork authored in Blender
 # to enrich the imported massing with a coherent, inspectable 3D entrance.
 def add_box(name, location, scale, material, bevel=0.0):
