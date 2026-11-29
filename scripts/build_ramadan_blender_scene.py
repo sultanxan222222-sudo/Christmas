@@ -905,69 +905,6 @@ for idx in range(8):
     cloud.data.materials.append(cloud_mat)
     for p in cloud.data.polygons: p.use_smooth=True
 
-# Fill the previously empty horizon with a complete, restrained 3D night garden.
-# All scenery stays close to the hero bounds so Filament auto-framing remains stable.
-distant_earth = pbr_material("Horizon • deep indigo hills", (0.012, 0.028, 0.075), 0.0, 0.98)
-distant_city = pbr_material("Horizon • distant old city", (0.018, 0.052, 0.105), 0.0, 0.88)
-city_gold = pbr_material("Horizon • tiny warm windows", (0.95, 0.48, 0.12), 0.0, 0.45, (0.32, 0.10, 0.018))
-# Two overlapping sculpted mountain ridges create depth behind the mosque.
-for ridge_index, (y, base_z, peak) in enumerate([(3.05, 0.15, 1.05), (2.72, 0.12, 0.72)]):
-    verts=[]
-    count=34
-    for i in range(count+1):
-        x=-4.35 + 8.7*i/count
-        wave=(0.5+0.5*math.sin(i*0.83+ridge_index*1.7))
-        z=base_z+peak*(0.25+0.75*wave)
-        verts.extend([(x,y,z),(x,y,0.0)])
-    faces=[]
-    for i in range(count):
-        k=i*2
-        faces.append((k,k+2,k+3,k+1))
-    mesh=bpy.data.meshes.new("Distant mountain ridge mesh")
-    mesh.from_pydata(verts,[],faces); mesh.materials.append(distant_earth if ridge_index==0 else distant_city)
-    obj=bpy.data.objects.new("Night horizon • layered mountain ridge %02d"%ridge_index,mesh)
-    bpy.context.collection.objects.link(obj)
-# A low old-city silhouette: domed roofs, towers and warm pinprick windows.
-for i in range(19):
-    x=-4.05+i*0.45
-    height=0.28+0.42*(0.5+0.5*math.sin(i*1.91))
-    y=2.48+0.04*math.sin(i)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x,y,height/2))
-    block=bpy.context.object; block.name="Distant Ramadan town • stone house %02d"%i
-    block.dimensions=(0.34,0.28,height); block.data.materials.append(distant_city)
-    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-    if i%3==0:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=0.12,location=(x,y,height+0.045))
-        dome=bpy.context.object; dome.name="Distant town • little dome"; dome.scale=(1.25,1.0,0.62); dome.data.materials.append(distant_city)
-    for wz in (0.22,0.38):
-        if wz < height-0.03:
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x,y-0.145,wz))
-            win=bpy.context.object; win.name="Distant town • golden window"
-            win.dimensions=(0.045,0.018,0.065); win.data.materials.append(city_gold)
-            bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-# Dense low flower beds frame the courtyard edges without hiding the kitten or lanterns.
-flower_white=pbr_material("Garden • ivory jasmine petals",(0.92,0.83,0.62),0.0,0.52,(0.22,0.16,0.08))
-flower_gold=pbr_material("Garden • amber flower centers",(0.95,0.52,0.10),0.0,0.42,(0.24,0.08,0.01))
-leaf_green=pbr_material("Garden • glossy emerald leaves",(0.018,0.16,0.065),0.0,0.68)
-garden_rng=random.Random(20261129)
-for side in (-1,1):
-    for i in range(42):
-        x=side*garden_rng.uniform(2.15,4.0)
-        y=garden_rng.uniform(-2.55,0.95)
-        z=0.035
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=garden_rng.uniform(0.045,0.085),location=(x,y,z+0.06))
-        leaf=bpy.context.object; leaf.name="Courtyard garden • low flowering shrub"
-        leaf.scale=(1.45,0.72,0.72); leaf.data.materials.append(leaf_green)
-        if i%2==0:
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=0.052,location=(x,y,z+0.13))
-            petal=bpy.context.object; petal.name="Courtyard garden • jasmine blossom"
-            petal.scale=(1.0,0.72,0.55); petal.data.materials.append(flower_white if i%4 else flower_gold)
-# A few distant cypress silhouettes add vertical rhythm at the far edges.
-for x in (-3.85,-3.35,3.38,3.88):
-    bpy.ops.mesh.primitive_cone_add(vertices=20,radius1=0.24,radius2=0.018,depth=1.25,location=(x,2.12,0.64))
-    cypress=bpy.context.object; cypress.name="Horizon garden • slender cypress"
-    cypress.data.materials.append(leaf_green)
-
 # A field of tiny emissive 3D stars behind the architecture.
 star_mat = pbr_material("Ramadan • cool starlight", (0.48, 0.72, 0.88), 0.0, 0.3, (0.18, 0.34, 0.52))
 star_rng = random.Random(20261127)
