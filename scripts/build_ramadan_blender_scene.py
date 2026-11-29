@@ -889,12 +889,13 @@ for index, position in enumerate(prayer_light_positions):
 
 
 # Soft deep-blue night sky and distant cloud banks, kept behind the architecture.
+cloud_rng=random.Random(20261128)
 cloud_mat=pbr_material("Night sky • silver blue cloud",(0.055,0.09,0.16),0.0,0.94)
 for idx in range(8):
     side=-1 if idx<4 else 1
-    x=side*star_rng.uniform(3.2,4.5)
-    z=star_rng.uniform(1.6,2.8)
-    y=star_rng.uniform(1.6,2.4)
+    x=side*cloud_rng.uniform(3.2,4.5)
+    z=cloud_rng.uniform(1.6,2.8)
+    y=cloud_rng.uniform(1.6,2.4)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=0.55,location=(x,y,z))
     cloud=bpy.context.object
     cloud.name="Distant night cloud • soft bank"
