@@ -64,18 +64,18 @@ jobs:
           assert len(gltf.get("meshes", [])) >= 100, "3D scene geometry or 3D starlight is incomplete"
           assert len(gltf.get("animations", [])) >= 8, "Synchronized 3D scene animation clips are missing"
           required_nodes = [
-      "Mosque • detailed CC0 hero asset • scene transform",
-      "Left • mature broadleaf tree asset • scene transform",
-      "Right • mature broadleaf tree asset • scene transform",
-      "Sleeping kitten • detailed CC0 asset • scene transform",
-      "Left lantern • detailed CC0 asset • scene transform",
-      "Right lantern • detailed CC0 asset • scene transform",
-      "Central embroidered banner • RAMADAN",
-  ]
-  node_names = {node.get("name", "") for node in gltf.get("nodes", [])}
-  missing = [name for name in required_nodes if name not in node_names]
-  assert not missing, "Imported hero assets missing from GLB: " + ", ".join(missing)
-  print("3D scene OK:", len(gltf["meshes"]), "meshes,", len(gltf.get("materials", [])), "materials,", len(gltf["animations"]), "animations; imported hero assets verified")
+              "Mosque • detailed CC0 hero asset • scene transform",
+              "Left • mature broadleaf tree asset • scene transform",
+              "Right • mature broadleaf tree asset • scene transform",
+              "Sleeping kitten • detailed CC0 asset • scene transform",
+              "Left lantern • detailed CC0 asset • scene transform",
+              "Right lantern • detailed CC0 asset • scene transform",
+              "Central embroidered banner • RAMADAN",
+          ]
+          node_names = {node.get("name", "") for node in gltf.get("nodes", [])}
+          missing = [name for name in required_nodes if name not in node_names]
+          assert not missing, "Imported hero assets missing from GLB: " + ", ".join(missing)
+          print("3D scene OK:", len(gltf["meshes"]), "meshes,", len(gltf.get("materials", [])), "materials,", len(gltf["animations"]), "animations; imported hero assets verified")
           PY
       - name: Build phone and TV variants
         run: gradle --no-daemon assemblePhoneDebug assembleTvDebug
