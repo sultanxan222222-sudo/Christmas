@@ -73,12 +73,30 @@ class Links(HTMLParser):
             self._text = []
 
 def request(url: str) -> bytes:
+    """Fetch an asset page or binary with bounded retries for transient CDN errors."""
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "RamadanDreamLauncher-3DAssetBuilder/1.0"},
+        headers={
+            "User-Agent": "RamadanDreamLauncher-3DAssetBuilder/1.0",
+            "Accept": "text/html,application/octet-stream,*/*",
+        },
     )
-    with urllib.request.urlopen(req, timeout=60) as response:
-        return response.read()
+    last_error = None
+    for attempt in range(1, 6):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as response:
+                return response.read()
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
+            last_error = exc
+            code = getattr(exc, "code", None)
+            transient = code in (408, 425, 429, 500, 502, 503, 504) or code is None
+            if not transient or attempt == 5:
+                raise
+            delay = min(8 * attempt, 30)
+            print(f"Temporary download error ({exc}); retry {attempt}/5 in {delay}s", flush=True)
+            import time
+            time.sleep(delay)
+    raise RuntimeError(f"Download failed after retries: {last_error}")
 
 def discover_glb(page_url: str, html: bytes) -> str:
     page = html.decode("utf-8", "replace")
