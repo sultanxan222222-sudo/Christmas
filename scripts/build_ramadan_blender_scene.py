@@ -995,6 +995,12 @@ if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
 bpy.ops.render.render(write_still=True)
 print("Rendered 3D scene preview:", scene.render.filepath)
 
+# Save the complete editable native Blender project before exporting the runtime GLB.
+bpy.ops.object.select_all(action="SELECT")
+bpy.context.view_layer.objects.active = mosque_root
+bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
+print("Saved editable Blender project:", BLEND_OUT, os.path.getsize(BLEND_OUT), "bytes")
+
 # Select every scene object for a complete self-contained GLB export.
 bpy.ops.object.select_all(action="SELECT")
 bpy.context.view_layer.objects.active = mosque_root
