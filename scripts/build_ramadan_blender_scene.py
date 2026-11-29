@@ -1024,6 +1024,7 @@ mosque_asset_root, mosque_asset_objects = import_group(
     "mosque_two_minarets.glb", "Mosque • detailed CC0 hero asset", 1.0, (0.0, 0.0, 0.0)
 )
 mosque_asset_root.scale = (0.105, 0.105, 0.075)
+mosque_root = mosque_asset_root
 tint_mosque(mosque_asset_objects)
 
 # Mature broadleaf trees replace the procedural leaf blobs and tube branches.
@@ -1038,6 +1039,7 @@ right_tree_root, right_tree_objects = import_group(
 cat_asset_root, cat_asset_objects = import_group(
     "sleeping_cat.glb", "Sleeping kitten • detailed CC0 asset", 0.90, (-2.52, -1.60, 0.035)
 )
+cat_root = cat_asset_root
 
 # Detailed brass-and-glass lantern assets replace the simplified cylinders.
 left_lantern_asset_root, left_lantern_asset_objects = import_group(
@@ -1061,7 +1063,7 @@ for flame in (o for o in bpy.data.objects if "living flame" in o.name.lower()):
 
 # A subtle breathing motion for the sleeping kitten.
 for frame, factor in [(1, 1.0), (30, 1.018), (60, 1.0)]:
-    cat_root.scale = (1.0 * factor, 1.0, 1.0 * factor)
+    cat_root.scale = (0.90 * factor, 0.90, 0.90 * factor)
     cat_root.keyframe_insert(data_path="scale", frame=frame)
 
 # Keep the scene in a gentle looping animation range.
