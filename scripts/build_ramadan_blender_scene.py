@@ -234,6 +234,7 @@ add_realistic_leaf_canopy(3.00,-0.02,2202)
 gold = pbr_material("Ramadan • brushed antique gold", (0.72, 0.39, 0.095), 0.82, 0.22)
 gold_light = pbr_material("Ramadan • engraved gold", (0.94, 0.68, 0.25), 0.72, 0.2)
 emerald = pbr_material("Ramadan • deep emerald silk", (0.012, 0.18, 0.105), 0.08, 0.48)
+banner_silk = pbr_material("Ramadan • midnight emerald woven silk", (0.004, 0.052, 0.029), 0.02, 0.68)
 night_ground = pbr_material("Ramadan • midnight garden stone", (0.012, 0.035, 0.029), 0.18, 0.34)
 flame_mat = pbr_material("Ramadan • living amber flame", (1.0, 0.19, 0.018), 0.0, 0.25, (1.0, 0.13, 0.008))
 
@@ -253,18 +254,18 @@ kitten_sphere("Kitten • curled body",(-2.55,-1.62,0.205),(0.48,0.28,0.205),cat
 kitten_sphere("Kitten • ginger saddle patch",(-2.69,-1.61,0.355),(0.29,0.22,0.055),cat_ginger)
 kitten_sphere("Kitten • soft chest",( -2.24,-1.72,0.19),(0.23,0.22,0.17),cat_white)
 kitten_sphere("Kitten • resting head",(-2.14,-1.53,0.315),(0.235,0.205,0.185),cat_ginger)
-kitten_sphere("Kitten • muzzle left",(-1.98,-1.686,0.265),(0.105,0.09,0.075),cat_white)
-kitten_sphere("Kitten • muzzle right",(-2.09,-1.686,0.265),(0.105,0.09,0.075),cat_white)
+kitten_sphere("Kitten • muzzle left",(-1.98,-1.686,0.265),(0.084,0.068,0.058),cat_white)
+kitten_sphere("Kitten • muzzle right",(-2.09,-1.686,0.265),(0.084,0.068,0.058),cat_white)
 kitten_sphere("Kitten • pink nose",(-1.94,-1.765,0.284),(0.025,0.018,0.018),cat_pink)
 for side in (-1,1):
-    ear=kitten_sphere("Kitten • small rounded ear",(-2.25+side*0.19,-1.51,0.468),(0.075,0.065,0.094),cat_ginger,(0,side*math.radians(-18),side*math.radians(8)))
-    kitten_sphere("Kitten • inner ear",(-2.25+side*0.19,-1.565,0.475),(0.038,0.013,0.050),cat_pink)
+    ear=kitten_sphere("Kitten • small rounded ear",(-2.25+side*0.17,-1.51,0.445),(0.055,0.048,0.068),cat_ginger,(0,side*math.radians(-18),side*math.radians(8)))
+    kitten_sphere("Kitten • inner ear",(-2.25+side*0.17,-1.552,0.449),(0.027,0.010,0.036),cat_pink)
     # Closed eyelid follows the downward slope of a sleeping face.
     eyelid=make_branch("Kitten • closed eyelid", [(-2.10+side*0.10,-1.724,0.342),(-2.055+side*0.10,-1.735,0.330),(-2.01+side*0.10,-1.724,0.342)],[0.08,0.10,0.05],cat_dark)
     eyelid.parent=cat_root
 for x in (-2.35,-2.06):
     kitten_sphere("Kitten • tucked front paw",(x,-1.78,0.10),(0.13,0.10,0.075),cat_white)
-    kitten_sphere("Kitten • hind paw",(x-0.22,-1.47,0.09),(0.12,0.095,0.07),cat_cream)
+    kitten_sphere("Kitten • hind paw",(x-0.22,-1.47,0.09),(0.095,0.075,0.055),cat_cream)
 # Three delicate whiskers on each side, visible in close inspection.
 for side in (-1,1):
     for k in range(3):
@@ -600,7 +601,8 @@ def make_flag(index, letter, x):
             # Real cloth curvature and a gently scalloped lower edge.
             wave = 0.055 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.055 * math.sin(u * math.pi)
-            z = (3.66 + 0.26 * min(1.0,abs(x)/3.40)) - v * 0.62 + sag * v
+            pointed_tail = 0.105 * math.sin(math.pi * u) * (v ** 5)
+            z = (3.66 + 0.26 * min(1.0,abs(x)/3.40)) - v * 0.62 + sag * v - pointed_tail
             verts.append((x + (u - 0.5) * width, -0.80 + wave, z))
     for iz in range(nz):
         for ix in range(nx):
@@ -611,7 +613,7 @@ def make_flag(index, letter, x):
     mesh.update()
     obj = bpy.data.objects.new("Emerald silk pennant %02d" % index, mesh)
     bpy.context.collection.objects.link(obj)
-    obj.data.materials.append(emerald)
+    obj.data.materials.append(banner_silk)
     solid = obj.modifiers.new("Silk thickness", "SOLIDIFY")
     solid.thickness = 0.006
     bevel = obj.modifiers.new("Soft cloth edges", "BEVEL")
@@ -641,23 +643,24 @@ def make_flag(index, letter, x):
 
 # One broad central embroidered Ramadan banner, with smaller ornamental side pennants.
 def make_hero_banner():
-    width,height=2.35,0.70; nx,nz=32,18
+    width,height=2.02,0.62; nx,nz=40,22
     verts=[]; faces=[]
     for iz in range(nz+1):
         v=iz/nz
         for ix in range(nx+1):
             u=ix/nx
             x=(u-0.5)*width
-            wave=0.035*math.sin(u*math.tau*2.0)*v
-            sag=0.065*math.sin(math.pi*u)
-            z=3.66-v*height+sag*v
+            wave=0.095*math.sin(u*math.tau*2.0)*v + 0.025*math.sin(u*math.tau*4.0+0.7)*v
+            sag=0.105*math.sin(math.pi*u)
+            scallop=0.042*(0.5+0.5*math.cos(u*math.pi*8.0))*(v**12)
+            z=3.66-v*height+sag*v-scallop
             verts.append((x,-0.835+wave,z))
     for iz in range(nz):
         for ix in range(nx):
             a=iz*(nx+1)+ix
             faces.append((a,a+1,a+nx+2,a+nx+1))
     mesh=bpy.data.meshes.new("Central Ramadan banner • woven cloth")
-    mesh.from_pydata(verts,[],faces); mesh.materials.append(emerald); mesh.update()
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(banner_silk); mesh.update()
     cloth=bpy.data.objects.new("Central embroidered banner • RAMADAN",mesh)
     bpy.context.collection.objects.link(cloth)
     solid=cloth.modifiers.new("Woven banner thickness","SOLIDIFY"); solid.thickness=0.012
@@ -913,7 +916,7 @@ for py in range(plate_h):
         cloud_a = math.exp(-(((u-0.18)/0.22)**2 + ((v-0.49)/0.075)**2)*1.7)
         cloud_b = math.exp(-(((u-0.82)/0.25)**2 + ((v-0.46)/0.082)**2)*1.7)
         cloud_c = math.exp(-(((u-0.51)/0.34)**2 + ((v-0.56)/0.045)**2)*2.0)
-        cloud = 0.055*cloud_a + 0.050*cloud_b + 0.026*cloud_c
+        cloud = 0.105*cloud_a + 0.092*cloud_b + 0.050*cloud_c
         col[0] += cloud*0.62
         col[1] += cloud*0.78
         col[2] += cloud
