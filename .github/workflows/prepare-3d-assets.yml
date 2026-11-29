@@ -42,9 +42,29 @@ jobs:
           chunk_len, chunk_type = struct.unpack_from("<II", data, 12)
           assert chunk_type == 0x4E4F534A, "Missing GLB JSON chunk"
           gltf = json.loads(data[20:20+chunk_len].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
-          assert len(gltf.get("meshes", [])) >= 30, "Scene unexpectedly lost source geometry"
-          assert len(gltf.get("animations", [])) >= 1, "Scene has no exported animation clips"
-          print("Validated final scene:", len(gltf["meshes"]), "meshes;", len(gltf.get("materials", [])), "materials;", len(gltf.get("animations", [])), "animation clips;", len(data), "bytes")
+          assert len(gltf.get("meshes", [])) >= 180, "Hand-built scene geometry is incomplete"
+          assert len(gltf.get("animations", [])) >= 3, "Scene animation clips are missing"
+          names = [node.get("name", "").lower() for node in gltf.get("nodes", [])]
+          required = [
+              "mosque • main prayer hall walls",
+              "mosque • grand emerald central dome",
+              "left • ornate minaret",
+              "right • ornate minaret",
+              "sleeping kitten • curled body",
+              "living broadleaf canopy",
+              "right palm • tapered trunk",
+              "left lantern • clear glass chamber",
+              "right lantern • clear glass chamber",
+              "central embroidered banner",
+              "courtyard • reflective geometric paving",
+          ]
+          missing = [item for item in required if not any(item in name for name in names)]
+          assert not missing, "Missing required handcrafted 3D components: " + ", ".join(missing)
+          preview = Path("ramadan-3d-preview.png").read_bytes()
+          assert len(preview) > 250_000, "Blender preview render is missing or unexpectedly small"
+          width_px, height_px = struct.unpack(">II", preview[16:24])
+          assert width_px >= 1600 and height_px >= 900, "Blender preview resolution is too low"
+          print("Validated handcrafted scene:", len(gltf["meshes"]), "meshes;", len(gltf.get("materials", [])), "materials;", len(gltf.get("animations", [])), "animation clips;", width_px, "x", height_px, "preview;", len(data), "GLB bytes")
           PY
       - name: Upload rendered 3D scene preview
         uses: actions/upload-artifact@v4
