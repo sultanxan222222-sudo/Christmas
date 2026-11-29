@@ -894,8 +894,8 @@ def create_flame(name, x, y):
         light_data.keyframe_insert(data_path="energy", frame=frame)
     return obj
 
-create_flame("Left lantern • living flame", -1.52, -1.62)
-create_flame("Right lantern • living flame", 1.52, -1.62)
+create_flame("Left lantern • living flame", -1.48, -2.12)
+create_flame("Right lantern • living flame", 1.48, -2.12)
 
 # Hidden-at-night warm point lights at prayer-hall windows and minaret balconies.
 # Filament toggles these by their stable node-name prefix at each prayer time.
@@ -1037,16 +1037,16 @@ right_tree_root, right_tree_objects = import_group(
 
 # A fully modeled sleeping cat replaces the cluster of primitive spheres.
 cat_asset_root, cat_asset_objects = import_group(
-    "sleeping_cat.glb", "Sleeping kitten • detailed CC0 asset", 0.90, (-2.52, -1.60, 0.035)
+    "sleeping_cat.glb", "Sleeping kitten • detailed CC0 asset", 1.25, (-2.52, -1.88, 0.035)
 )
 cat_root = cat_asset_root
 
 # Detailed brass-and-glass lantern assets replace the simplified cylinders.
 left_lantern_asset_root, left_lantern_asset_objects = import_group(
-    "brass_hurricane_lantern.glb", "Left lantern • detailed CC0 asset", 2.35, (-1.52, -1.62, 0.015)
+    "brass_hurricane_lantern.glb", "Left lantern • detailed CC0 asset", 3.10, (-1.48, -2.12, 0.015)
 )
 right_lantern_asset_root, right_lantern_asset_objects = import_group(
-    "brass_hurricane_lantern.glb", "Right lantern • detailed CC0 asset", 2.35, (1.52, -1.62, 0.015)
+    "brass_hurricane_lantern.glb", "Right lantern • detailed CC0 asset", 3.10, (1.48, -2.12, 0.015)
 )
 
 # Recreate small animated flames after removing the old lantern proxies.
@@ -1055,15 +1055,14 @@ create_flame("Left lantern • living flame", -1.52, -1.62)
 create_flame("Right lantern • living flame", 1.52, -1.62)
 
 # Keep the animated flame volumes inside the newly imported glass chambers.
-# Existing flame objects are retained; their scale/position is tuned to the
-# source lantern's 0.13 m-high glass chamber after the 2.35x model scale.
+# Keep each animated flame fully inside the enlarged imported glass chamber.
 for flame in (o for o in bpy.data.objects if "living flame" in o.name.lower()):
-    flame.scale = (0.72, 0.72, 0.72)
-    flame.location.z = 0.17
+    flame.scale = (0.82, 0.82, 0.82)
+    flame.location.z = 0.21
 
 # A subtle breathing motion for the sleeping kitten.
 for frame, factor in [(1, 1.0), (30, 1.018), (60, 1.0)]:
-    cat_root.scale = (0.90 * factor, 0.90, 0.90 * factor)
+    cat_root.scale = (1.25 * factor, 1.25, 1.25 * factor)
     cat_root.keyframe_insert(data_path="scale", frame=frame)
 
 # Keep the scene in a gentle looping animation range.
