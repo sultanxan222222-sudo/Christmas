@@ -182,7 +182,7 @@ def add_realistic_leaf_canopy(cx, cy, seed):
 def make_branch(name, points, radii, material):
     curve=bpy.data.curves.new(name+" • shaped wood","CURVE")
     curve.dimensions="3D"; curve.resolution_u=16
-    curve.bevel_depth=1.0; curve.bevel_resolution=5
+    curve.bevel_depth=0.14; curve.bevel_resolution=5
     spline=curve.splines.new("BEZIER")
     spline.bezier_points.add(len(points)-1)
     for bp,co,r in zip(spline.bezier_points,points,radii):
@@ -257,7 +257,7 @@ for side in (-1,1):
     ear=kitten_sphere("Kitten • small rounded ear",(-2.25+side*0.19,-1.51,0.468),(0.075,0.065,0.094),cat_ginger,(0,side*math.radians(-18),side*math.radians(8)))
     kitten_sphere("Kitten • inner ear",(-2.25+side*0.19,-1.565,0.475),(0.038,0.013,0.050),cat_pink)
     # Closed eyelid follows the downward slope of a sleeping face.
-    eyelid=make_branch("Kitten • closed eyelid", [(-2.10+side*0.10,-1.724,0.342),(-2.055+side*0.10,-1.735,0.330),(-2.01+side*0.10,-1.724,0.342)],[0.30,0.50,0.18],cat_dark)
+    eyelid=make_branch("Kitten • closed eyelid", [(-2.10+side*0.10,-1.724,0.342),(-2.055+side*0.10,-1.735,0.330),(-2.01+side*0.10,-1.724,0.342)],[0.08,0.10,0.05],cat_dark)
     eyelid.parent=cat_root
 for x in (-2.35,-2.06):
     kitten_sphere("Kitten • tucked front paw",(x,-1.78,0.10),(0.13,0.10,0.075),cat_white)
@@ -462,7 +462,7 @@ def add_dome(name,cx,cy,base_z,rx,ry,height,mat,rib_mat=None):
             for j in range(13):
                 t=(math.pi/2)*j/12
                 pts.append((cx+rx*math.cos(t)*math.cos(a),cy+ry*math.cos(t)*math.sin(a),base_z+height*math.sin(t)))
-            make_branch(name+" • gold meridian rib",pts,[0.35]+[0.18]*11+[0.05],rib_mat)
+            make_branch(name+" • gold meridian rib",pts,[0.14]+[0.07]*11+[0.02],rib_mat)
     add_cylinder(name+" • gold neck",(cx,cy,base_z+height+0.045),0.035,0.12,gold,24,radius_top=0.018)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=0.045,location=(cx,cy,base_z+height+0.13))
     fin=bpy.context.object; fin.name=name+" • finial orb"; fin.scale=(0.55,0.55,1.0); fin.data.materials.append(gold_light)
@@ -705,18 +705,35 @@ def extruded_polygon(name, points, depth, material, location):
     obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return obj
 
-outer_r, inner_r, offset = 0.38, 0.32, 0.17
-crescent_points = []
-for i in range(33):
-    a = math.radians(55 + i * (250/32))
-    crescent_points.append((outer_r * math.cos(a), outer_r * math.sin(a)))
-for i in range(32, -1, -1):
-    a = math.radians(55 + i * (250/32))
-    x = offset + inner_r * math.cos(a)
-    y = inner_r * math.sin(a)
-    crescent_points.append((x, y))
-moon = extruded_polygon("Golden crescent moon", crescent_points, 0.09, gold_light, (0.05, 0.65, 3.78))
-moon.rotation_euler.x = math.radians(90)
+# Build the crescent as a ruled solid ribbon, not a concave n-gon (prevents bad triangulation).
+def add_crescent_solid(name,outer_radius,inner_radius,offset,depth,material,location):
+    segs=64; verts=[]; faces=[]
+    for layer in (-depth/2,depth/2):
+        for i in range(segs+1):
+            a=math.radians(52+i*(256/segs))
+            verts.append((outer_radius*math.cos(a),outer_radius*math.sin(a),layer))
+            verts.append((offset+inner_radius*math.cos(a),inner_radius*math.sin(a),layer))
+    per_layer=(segs+1)*2
+    for layer in range(2):
+        base=layer*per_layer
+        for i in range(segs):
+            a=base+i*2
+            faces.append((a,a+2,a+3,a+1))
+    for i in range(segs):
+        a=i*2; b=a+per_layer
+        faces.append((a,a+1,b+1,b))
+        a=i*2+2; b=a+per_layer
+        faces.append((a,b,b+1,a+1))
+    faces.extend([(0,per_layer,per_layer+1,1),
+                  (per_layer-2,per_layer-1,2*per_layer-1,2*per_layer-2)])
+    mesh=bpy.data.meshes.new(name+" • watertight crescent ribbon")
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(material); mesh.update()
+    ob=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(ob)
+    ob.location=location; ob.rotation_euler.x=math.radians(90)
+    bevel=ob.modifiers.new("Soft polished crescent edge","BEVEL"); bevel.width=0.018; bevel.segments=3
+    ob.modifiers.new("Crescent weighted normals","WEIGHTED_NORMAL")
+    return ob
+moon=add_crescent_solid("Golden crescent moon",0.40,0.34,0.19,0.10,gold_light,(0.05,0.65,3.78))
 
 star_points = []
 for i in range(10):
@@ -794,7 +811,7 @@ def add_lantern_complete(cx,cy,side_label):
         make_branch(side_label+" • arched brass rib",
             [(px,py,0.16),(cx+0.145*math.cos(ang),cy+0.145*math.sin(ang),0.25),
              (cx+0.11*math.cos(ang),cy+0.11*math.sin(ang),0.35),(cx,cy,0.43)],
-            [0.45,0.38,0.30,0.06],gold_light)
+            [0.13,0.11,0.08,0.02],gold_light)
         # Repeated raised teardrop ornaments around the glass.
         bx=cx+0.116*math.cos(ang); by=cy+0.116*math.sin(ang)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=0.025,location=(bx,by,0.255))
@@ -803,7 +820,7 @@ def add_lantern_complete(cx,cy,side_label):
     # A tall curved carrying handle, an actual round-section metal tube.
     handle=make_branch(side_label+" • arched carrying handle",
         [(cx-0.105,cy,0.39),(cx-0.16,cy,0.56),(cx,cy,0.66),(cx+0.16,cy,0.56),(cx+0.105,cy,0.39)],
-        [0.40,0.34,0.30,0.34,0.40],gold)
+        [0.16,0.13,0.11,0.13,0.16],gold)
     return pane
 
 add_lantern_complete(-1.52,-1.62,'Left lantern')
