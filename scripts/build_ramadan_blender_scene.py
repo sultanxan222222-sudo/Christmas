@@ -7,6 +7,7 @@ from mathutils import Vector, Matrix
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MODELS = os.path.join(ROOT, "app", "src", "main", "assets", "models")
 OUT = os.path.join(MODELS, "ramadan_dream_scene.glb")
+BLEND_OUT = os.path.join(ROOT, "ramadan-dream-luxury-scene.blend")
 
 # Start from a clean scene; all geometry remains real mesh/curve/text data.
 bpy.ops.object.select_all(action="SELECT")
@@ -1007,6 +1008,12 @@ print("Rendered 3D scene preview:", scene.render.filepath)
 # The 200-unit fog volume is preview-only. Exporting it would make Filament's
 # transformToUnitCube fit a huge invisible box and shrink every visible asset.
 bpy.data.objects.remove(fog_box, do_unlink=True)
+
+# Save the complete editable native Blender scene before exporting the runtime GLB.
+bpy.ops.object.select_all(action="SELECT")
+bpy.context.view_layer.objects.active = mosque_root
+bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
+print("Saved editable Blender project:", BLEND_OUT, os.path.getsize(BLEND_OUT), "bytes")
 
 # Select every scene object for a complete self-contained GLB export.
 bpy.ops.object.select_all(action="SELECT")
