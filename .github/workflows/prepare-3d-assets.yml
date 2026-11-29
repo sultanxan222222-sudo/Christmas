@@ -93,8 +93,13 @@ jobs:
           cp app/src/main/assets/models/ramadan_dream_scene.glb "$RUNNER_TEMP/ramadan_dream_scene.glb"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          REMOTE_HEAD="$(git rev-parse "origin/$GITHUB_REF_NAME")"
+          if [ "$REMOTE_HEAD" != "$GITHUB_SHA" ]; then
+            echo "This render was built from a superseded commit ($GITHUB_SHA); current branch is $REMOTE_HEAD. Refusing to overwrite the newer 3D scene."
+            exit 0
+          fi
           for attempt in 1 2 3 4 5; do
-            git fetch origin "$GITHUB_REF_NAME"
             git reset --hard "origin/$GITHUB_REF_NAME"
             cp "$RUNNER_TEMP/ramadan_dream_scene.glb" app/src/main/assets/models/ramadan_dream_scene.glb
             git add app/src/main/assets/models/ramadan_dream_scene.glb
