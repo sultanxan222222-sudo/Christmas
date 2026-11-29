@@ -274,7 +274,7 @@ def add_arch_outline(name, cx, y, base_z, width, spring_z, crown_z, material, th
     return obj
 
 # Main entrance: recessed double door, layered pointed arch, pilasters and gold archivolt.
-portal_y=-2.035
+portal_y=-0.82
 add_box("Custom mosque • recessed emerald double door",(0,portal_y,0.57),(0.70,0.055,0.94),emerald,0.025)
 add_box("Custom mosque • door central seam",(0,portal_y-0.034,0.57),(0.012,0.012,0.88),gold,0.003)
 for side in (-1,1):
@@ -311,8 +311,168 @@ for x in (-0.62,0.62):
 
 
 
+# Full handcrafted mosque massing, domes and twin ornamental minarets.
+stone=pbr_material("Mosque • warm carved limestone",(0.30,0.22,0.13),0.18,0.34)
+stone_light=pbr_material("Mosque • illuminated sandstone",(0.62,0.43,0.22),0.28,0.30)
+window_dark=pbr_material("Mosque • deep arched window glass",(0.004,0.022,0.025),0.22,0.16)
+window_glow=pbr_material("Mosque • warm interior glow",(1.0,0.45,0.12),0.0,0.28,(1.0,0.30,0.055))
+emerald_glaze=pbr_material("Mosque • glazed emerald tile",(0.012,0.12,0.073),0.42,0.24)
+def add_cylinder(name,loc,radius,depth,mat,vertices=48,radius_top=None,bevel=0.0):
+    if radius_top is None:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=vertices,radius=radius,depth=depth,location=loc)
+    else:
+        bpy.ops.mesh.primitive_cone_add(vertices=vertices,radius1=radius,radius2=radius_top,depth=depth,location=loc)
+    ob=bpy.context.object; ob.name=name; ob.data.materials.append(mat)
+    for p in ob.data.polygons:
+        if len(p.vertices)==4: p.use_smooth=True
+    if bevel:
+        mod=ob.modifiers.new("Soft carved bevel","BEVEL"); mod.width=bevel; mod.segments=3
+        ob.modifiers.new("Architectural weighted normals","WEIGHTED_NORMAL")
+    return ob
+
+def add_arch_panel(name,cx,y,base,width,spring,crown,mat):
+    pts=[(cx-width/2,base)]
+    pts.append((cx-width/2,spring))
+    for i in range(25):
+        t=i/24
+        pts.append((cx-width/2+width*t,spring+(crown-spring)*math.sin(math.pi*t)))
+    pts.append((cx+width/2,base))
+    center=(cx,(base+crown)/2)
+    verts=[(x,y,z) for x,z in pts]+[(center[0],y,center[1])]
+    faces=[]
+    c=len(pts)
+    for i in range(len(pts)):
+        faces.append((c,i,(i+1)%len(pts)))
+    mesh=bpy.data.meshes.new(name+" • arched glazing mesh")
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(mat); mesh.update()
+    ob=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(ob)
+    # Reverse-facing duplicate keeps the inset visible from either side.
+    back_mesh=mesh.copy(); back_mesh.name=name+" • reverse glazing"
+    for poly in back_mesh.polygons: poly.flip()
+    back=bpy.data.objects.new(name+" • reverse face",back_mesh); bpy.context.collection.objects.link(back)
+    return ob
+
+def add_arch_window(name,cx,y,base,width,spring,crown):
+    add_arch_panel(name+" • dark inset",cx,y,base,width*0.82,spring,crown-0.035,window_dark)
+    add_arch_outline(name+" • outer brass moulding",cx,y-0.018,base,width,spring,crown,gold_light,0.018)
+    add_arch_outline(name+" • inner emerald reveal",cx,y-0.025,base+0.04,width*0.88,spring,crown-0.06,emerald_glaze,0.010)
+    # Vertical mullion and a small transom grille.
+    add_box(name+" • central mullion",(cx,y-0.035,(base+crown)*0.5),(0.014,0.018,crown-base-0.12),gold,0.004)
+    add_box(name+" • lower transom",(cx,y-0.036,base+(crown-base)*0.42),(width*0.70,0.018,0.012),gold_light,0.003)
+    for dx in (-width*0.25,width*0.25):
+        add_box(name+" • decorative grille",(cx+dx,y-0.04,base+0.24),(0.012,0.016,0.34),gold,0.003)
+
+# Broad plinth and main prayer hall; dimensional stone courses on every visible side.
+add_box("Mosque • lower marble plinth",(0,0.02,0.13),(3.28,1.88,0.24),stone_light,0.035)
+add_box("Mosque • emerald foundation course",(0,0.02,0.29),(3.12,1.74,0.12),emerald_glaze,0.018)
+add_box("Mosque • main prayer hall walls",(0,0.02,0.91),(2.92,1.52,1.22),stone,0.035)
+add_box("Mosque • front emerald cladding",(0,-0.755,0.92),(2.82,0.035,1.18),emerald_glaze,0.012)
+# Three horizontal carved cornices wrap the entire volume.
+for z,w,d,mat in [(1.49,3.02,1.62,gold),(1.55,3.10,1.70,stone_light),(0.42,3.00,1.62,gold_light)]:
+    add_box("Mosque • continuous carved cornice",(0,0.02,z),(w,d,0.055),mat,0.012)
+# Side buttresses and decorative pilasters add believable wall depth.
+for x in (-1.34,-0.98,0.98,1.34):
+    add_box("Mosque • front pilaster",(x,-0.795,0.94),(0.075,0.09,1.12),stone_light,0.012)
+    add_box("Mosque • gold pilaster capital",(x,-0.845,1.43),(0.12,0.035,0.055),gold_light,0.008)
+    add_box("Mosque • gold pilaster base",(x,-0.845,0.43),(0.12,0.035,0.055),gold_light,0.008)
+# Two large side windows and ornamental side panels.
+for x in (-0.98,0.98):
+    add_arch_window("Mosque • front lancet window",x,-0.805,0.48,0.40,1.02,1.36)
+    add_box("Mosque • carved spandrel",(x,-0.822,1.405),(0.52,0.025,0.045),gold,0.008)
+# Smaller side elevations have paired recessed windows on both faces.
+for side in (-1,1):
+    sx=side*1.475
+    for yy in (-0.42,0.38):
+        add_arch_panel("Mosque • side window",0,0,0.56,0.32,1.00,1.28,window_dark) if False else None
+        add_box("Mosque • side window recess",(sx,yy,0.95),(0.03,0.34,0.70),window_dark,0.01)
+        add_box("Mosque • side window gold sill",(sx+side*0.025,yy,0.58),(0.045,0.40,0.035),gold_light,0.006)
+# Low roof parapet with repeated gilded finials.
+for x in [i*0.22 for i in range(-6,7)]:
+    add_cylinder("Mosque • parapet finial",(x,-0.70,1.66),0.025,0.14,gold_light,16,radius_top=0.006)
+# Tall central drum with arched openings.
+add_cylinder("Mosque • central dome drum",(0,0.02,1.78),0.76,0.42,emerald_glaze,64)
+for i in range(12):
+    ang=math.tau*i/12
+    x=0.69*math.cos(ang); y=0.02+0.69*math.sin(ang)
+    add_arch_panel("Mosque • drum lancet %02d"%i,x,y-0.03,1.68,0.10,1.86,1.97,window_glow)
+# Hemispherical emerald dome with raised gold ribs and a finial.
+def add_dome(name,cx,cy,base_z,rx,ry,height,mat,rib_mat=None):
+    verts=[]; faces=[]; rings=18; segs=64
+    for j in range(rings+1):
+        t=(math.pi/2)*j/rings
+        rr=math.cos(t); zz=math.sin(t)
+        for i in range(segs):
+            a=math.tau*i/segs
+            verts.append((cx+rx*rr*math.cos(a),cy+ry*rr*math.sin(a),base_z+height*zz))
+    for j in range(rings):
+        for i in range(segs):
+            a=j*segs+i; b=j*segs+(i+1)%segs
+            faces.append((a,b,b+segs,a+segs))
+    faces.append(tuple(range(segs-1,-1,-1)))
+    mesh=bpy.data.meshes.new(name+" • lathed hemisphere")
+    mesh.from_pydata(verts,[],faces); mesh.materials.append(mat); mesh.update()
+    ob=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(ob)
+    for p in mesh.polygons: p.use_smooth=True
+    if rib_mat:
+        for i in range(16):
+            a=math.tau*i/16
+            pts=[]
+            for j in range(13):
+                t=(math.pi/2)*j/12
+                pts.append((cx+rx*math.cos(t)*math.cos(a),cy+ry*math.cos(t)*math.sin(a),base_z+height*math.sin(t)))
+            make_branch(name+" • gold meridian rib",pts,[0.35]+[0.18]*11+[0.05],rib_mat)
+    add_cylinder(name+" • gold neck",(cx,cy,base_z+height+0.045),0.035,0.12,gold,24,radius_top=0.018)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=0.045,location=(cx,cy,base_z+height+0.13))
+    fin=bpy.context.object; fin.name=name+" • finial orb"; fin.scale=(0.55,0.55,1.0); fin.data.materials.append(gold_light)
+    add_cylinder(name+" • crescent pin",(cx,cy,base_z+height+0.24),0.012,0.18,gold_light,16,radius_top=0.004)
+    return ob
+add_dome("Mosque • grand emerald central dome",0,0.02,1.98,0.73,0.61,0.77,emerald_glaze,gold_light)
+# Four smaller semi-domes create the cascading roofline from the reference.
+for x in (-1.03,1.03):
+    add_dome("Mosque • front half-dome",x,-0.18,1.54,0.36,0.32,0.31,emerald_glaze,gold)
+    add_dome("Mosque • rear roof dome",x,0.48,1.54,0.32,0.31,0.29,emerald_glaze,gold)
+# Two tall, separately modelled minarets with galleries, balustrades, slit windows and pointed caps.
+def add_minaret(name,x,y,height=4.0):
+    add_cylinder(name+" • stepped stone base",(x,y,0.24),0.25,0.42,stone_light,48,radius_top=0.19,bevel=0.012)
+    add_cylinder(name+" • emerald base collar",(x,y,0.48),0.20,0.10,emerald_glaze,48)
+    add_cylinder(name+" • lower shaft",(x,y,1.35),0.145,1.72,stone_light,48,radius_top=0.12)
+    add_cylinder(name+" • shaft emerald inset",(x,y,1.40),0.149,1.55,emerald_glaze,48,radius_top=0.122)
+    add_cylinder(name+" • shaft gold rings",(x,y,2.05),0.158,0.045,gold_light,48)
+    # First projecting muqarnas-like gallery.
+    add_cylinder(name+" • gallery deck",(x,y,2.28),0.245,0.12,stone_light,48)
+    add_cylinder(name+" • gallery gold rim",(x,y,2.36),0.25,0.035,gold,48)
+    for i in range(16):
+        a=math.tau*i/16
+        px=x+0.218*math.cos(a); py=y+0.218*math.sin(a)
+        add_cylinder(name+" • gallery baluster",(px,py,2.49),0.018,0.24,gold_light,12,radius_top=0.011)
+    add_cylinder(name+" • gallery handrail",(x,y,2.62),0.245,0.035,gold_light,48)
+    add_cylinder(name+" • upper shaft",(x,y,3.07),0.105,0.88,stone_light,48,radius_top=0.082)
+    add_cylinder(name+" • upper emerald sleeve",(x,y,3.08),0.108,0.76,emerald_glaze,48,radius_top=0.084)
+    add_cylinder(name+" • crown collar",(x,y,3.53),0.135,0.10,gold_light,48,radius_top=0.105)
+    add_cylinder(name+" • pointed roof",(x,y,3.82),0.125,0.52,emerald_glaze,48,radius_top=0.006)
+    add_cylinder(name+" • gold apex",(x,y,4.12),0.014,0.11,gold_light,16,radius_top=0.002)
+    # Recessed slit windows around the lower drum, with gold surrounds.
+    for i in range(8):
+        a=math.tau*i/8
+        px=x+0.147*math.cos(a); py=y+0.147*math.sin(a)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=10,radius=0.055,location=(px,py,1.58))
+        slit=bpy.context.object; slit.name=name+" • arched slit glass"; slit.scale=(0.50,0.30,1.45); slit.data.materials.append(window_glow)
+    return
+add_minaret("Left • ornate minaret",-1.67,0.32)
+add_minaret("Right • ornate minaret",1.67,0.32)
+# Facade lantern glow, fluted column details and arabesque geometric relief.
+for x in (-1.20,-0.56,0.56,1.20):
+    add_cylinder("Mosque • engaged front column",(x,-0.85,0.94),0.042,1.03,stone_light,24)
+    add_cylinder("Mosque • column gold capital",(x,-0.85,1.45),0.075,0.08,gold_light,24)
+    add_cylinder("Mosque • column gold base",(x,-0.85,0.45),0.072,0.07,gold,24)
+for x in (-0.72,0.72):
+    for z in (0.62,0.90,1.18):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=0.022,location=(x,-0.94,z))
+        stud=bpy.context.object; stud.name="Mosque • golden facade rivet"; stud.scale=(1,0.3,1); stud.data.materials.append(gold_light)
+
+
 # A softly reflective, hero-sized courtyard plane; it must not dominate Filament auto-framing.
-bpy.ops.mesh.primitive_plane_add(size=5.8, location=(0, 0, -0.018))
+bpy.ops.mesh.primitive_plane_add(size=8.6, location=(0, 0, -0.018))
 ground = bpy.context.object
 ground.name = "Midnight courtyard • ground"
 ground.data.materials.append(night_ground)
@@ -324,7 +484,7 @@ curve.bevel_depth = 0.012
 curve.bevel_resolution = 4
 spline = curve.splines.new("BEZIER")
 spline.bezier_points.add(2)
-for bp, co in zip(spline.bezier_points, [(-2.42, -1.12, 2.82), (0, -1.12, 2.60), (2.42, -1.12, 2.82)]):
+for bp, co in zip(spline.bezier_points, [(-3.40, -0.78, 3.92), (0, -0.78, 3.66), (3.00, -0.78, 3.62)]):
     bp.co = co
     bp.handle_left_type = "AUTO"
     bp.handle_right_type = "AUTO"
@@ -343,7 +503,7 @@ def make_flag(index, letter, x):
             # Real cloth curvature and a gently scalloped lower edge.
             wave = 0.055 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.055 * math.sin(u * math.pi)
-            z = 2.47 - v * height + sag * v
+            z = 3.58 - v * 0.62 + sag * v
             verts.append((x + (u - 0.5) * width, -1.13 + wave, z))
     for iz in range(nz):
         for ix in range(nx):
@@ -377,7 +537,7 @@ def make_flag(index, letter, x):
     text_curve.bevel_depth = 0.0015
     text_obj = bpy.data.objects.new("Gold lettering • " + letter, text_curve)
     bpy.context.collection.objects.link(text_obj)
-    text_obj.location = (x, -1.165, 2.47 - height * 0.50)
+    text_obj.location = (x, -0.82, 3.58 - height * 0.50)
     text_obj.rotation_euler = (math.radians(90), 0, 0)
     text_obj.data.materials.append(gold_light)
 
