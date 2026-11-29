@@ -1047,6 +1047,11 @@ right_lantern_asset_root, right_lantern_asset_objects = import_group(
     "brass_hurricane_lantern.glb", "Right lantern • detailed CC0 asset", 2.35, (1.52, -1.62, 0.015)
 )
 
+# Recreate small animated flames after removing the old lantern proxies.
+# Their complete envelopes remain inside the imported glass cylinders.
+create_flame("Left lantern • living flame", -1.52, -1.62)
+create_flame("Right lantern • living flame", 1.52, -1.62)
+
 # Keep the animated flame volumes inside the newly imported glass chambers.
 # Existing flame objects are retained; their scale/position is tuned to the
 # source lantern's 0.13 m-high glass chamber after the 2.35x model scale.
