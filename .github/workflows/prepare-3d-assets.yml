@@ -9,6 +9,9 @@ on:
       - "scripts/build_ramadan_blender_scene.py"
       - ".github/workflows/prepare-3d-assets.yml"
 
+concurrency:
+  group: ramadan-3d-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 
