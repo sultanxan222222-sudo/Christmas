@@ -892,50 +892,53 @@ for index, position in enumerate(prayer_light_positions):
 
 
 # A true pre-rendered background plate: one textured image plane behind all 3D foreground assets.
-# The distant sky, mountain silhouettes, cloud glow and far city are baked into this single image.
+# Brighter cinematic twilight, visible layered cloud banks and distant city, all baked into one image.
 from array import array
 plate_w, plate_h = 1280, 720
 plate_img = bpy.data.images.new("Ramadan • pre-rendered night panorama", width=plate_w, height=plate_h, alpha=True)
 rng_plate = random.Random(20261129)
 pixels = array('f')
-stars = [(rng_plate.random(), rng_plate.uniform(0.56, 0.98), rng_plate.uniform(0.35, 0.85)) for _ in range(190)]
 for py in range(plate_h):
     v = py / float(plate_h - 1)
     for px in range(plate_w):
         u = px / float(plate_w - 1)
-        # Deep indigo zenith fading into a luminous blue-violet horizon.
-        t = max(0.0, min(1.0, (v - 0.10) / 0.62))
-        col = [0.006 + 0.025*t, 0.014 + 0.055*t, 0.050 + 0.105*t]
-        horizon_glow = math.exp(-((v - 0.34) / 0.16) ** 2) * (0.025 + 0.025*math.sin(u*math.pi))
-        col[0] += horizon_glow*0.55
-        col[1] += horizon_glow*0.62
+        # Deep blue-violet zenith blending into a clearly visible luminous indigo horizon.
+        t = max(0.0, min(1.0, (v - 0.08) / 0.72))
+        col = [0.018 + 0.045*t, 0.035 + 0.075*t, 0.105 + 0.16*t]
+        horizon_glow = math.exp(-((v - 0.34) / 0.19) ** 2) * (0.075 + 0.045*math.sin(u*math.pi))
+        col[0] += horizon_glow*0.72
+        col[1] += horizon_glow*0.76
         col[2] += horizon_glow
-        # Soft, broad cloud banks are painted into the plate, not built as 3D rocks.
-        cloud = (math.exp(-(((u-0.18)/0.19)**2 + ((v-0.48)/0.055)**2)*2.0)
-                 + math.exp(-(((u-0.82)/0.22)**2 + ((v-0.45)/0.06)**2)*2.0))*0.018
-        col[0] += cloud*0.55; col[1] += cloud*0.72; col[2] += cloud
-        # Two layered mountain ridges at the far horizon.
+        # Broad soft cloud banks with a cool silver-blue upper edge and violet undersides.
+        cloud_a = math.exp(-(((u-0.18)/0.22)**2 + ((v-0.49)/0.075)**2)*1.7)
+        cloud_b = math.exp(-(((u-0.82)/0.25)**2 + ((v-0.46)/0.082)**2)*1.7)
+        cloud_c = math.exp(-(((u-0.51)/0.34)**2 + ((v-0.56)/0.045)**2)*2.0)
+        cloud = 0.055*cloud_a + 0.050*cloud_b + 0.026*cloud_c
+        col[0] += cloud*0.62
+        col[1] += cloud*0.78
+        col[2] += cloud
+        # Distant mountain ridges retain a blue atmospheric separation from the sky.
         ridge_far = 0.235 + 0.025*math.sin(u*17.0) + 0.014*math.sin(u*39.0+1.4)
         ridge_near = 0.185 + 0.020*math.sin(u*13.0+0.7) + 0.012*math.sin(u*31.0)
         if v < ridge_far:
-            col = [0.010, 0.026, 0.064]
+            col = [0.018, 0.038, 0.090]
         if v < ridge_near:
-            col = [0.006, 0.017, 0.041]
-        # Distant low city silhouette with scattered warm window lights.
-        skyline = 0.105
+            col = [0.010, 0.025, 0.064]
+        # Distant low city silhouette with scattered amber windows.
         block = int(u*96)
         block_height = 0.105 + 0.035*(0.5+0.5*math.sin(block*2.37)) + (0.035 if block%11 in (2,3) else 0.0)
         if v < block_height:
-            col = [0.009, 0.023, 0.045]
+            col = [0.014, 0.031, 0.058]
             if block % 4 == 0 and int(v*180) % 7 in (2,3) and int(u*plate_w)%13 in (3,4):
-                col = [0.24, 0.16, 0.075]
-        # Small stars are baked into the sky plate.
-        if v > 0.57:
-            for sx, sy, sr in stars:
-                if abs(u-sx) < 0.0012 and abs(v-sy) < 0.0022:
-                    col = [0.42*sr, 0.57*sr, 0.82*sr]
-                    break
+                col = [0.42, 0.27, 0.12]
         pixels.extend((col[0], col[1], col[2], 1.0))
+# Paint the stars after the base image in O(1) per star, avoiding a costly per-pixel star search.
+for _ in range(230):
+    sx = rng_plate.randrange(4, plate_w-4)
+    sy = rng_plate.randrange(int(plate_h*0.60), int(plate_h*0.98))
+    strength = rng_plate.uniform(0.45, 1.0)
+    idx = (sy*plate_w + sx)*4
+    pixels[idx:idx+4] = array('f', (0.48*strength, 0.66*strength, 0.95*strength, 1.0))
 plate_img.pixels.foreach_set(pixels)
 plate_img.pack()
 plate_mat = bpy.data.materials.new("Ramadan • baked cinematic night background")
@@ -944,7 +947,7 @@ nodes = plate_mat.node_tree.nodes
 nodes.clear()
 out = nodes.new("ShaderNodeOutputMaterial")
 emission = nodes.new("ShaderNodeEmission")
-emission.inputs["Strength"].default_value = 0.85
+emission.inputs["Strength"].default_value = 1.25
 tex = nodes.new("ShaderNodeTexImage")
 tex.image = plate_img
 plate_mat.node_tree.links.new(tex.outputs["Color"], emission.inputs["Color"])
