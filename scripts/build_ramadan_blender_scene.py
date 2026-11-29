@@ -557,7 +557,7 @@ petal_mat=pbr_material("Garden • ivory flower petals",(0.94,0.86,0.68),0.0,0.7
 petal_gold=pbr_material("Garden • amber flower centres",(0.98,0.58,0.12),0.0,0.58)
 flower_rng=random.Random(90217)
 for side in (-1,1):
-    for idx in range(25):
+    for idx in range(7):
         x=side*flower_rng.uniform(2.05,3.72)
         y=flower_rng.uniform(-2.52,-0.85)
         z=0.05
@@ -636,7 +636,7 @@ def make_flag(index, letter, x):
     text_curve.bevel_depth = 0.0015
     text_obj = bpy.data.objects.new("Gold lettering • " + letter, text_curve)
     bpy.context.collection.objects.link(text_obj)
-    text_obj.location = (x, -0.82, 3.58 - height * 0.50)
+    text_obj.location = (x, -0.94, 3.58 - height * 0.50)
     text_obj.rotation_euler = (math.radians(90), 0, 0)
     text_obj.data.materials.append(gold_light)
 
@@ -674,12 +674,12 @@ def make_hero_banner():
     make_branch("Banner • gold lower embroidered border",[(-width/2,-0.86,2.96),(0,-0.86,2.90),(width/2,-0.86,2.96)],[0.07,0.09,0.07],gold_light)
     text_curve=bpy.data.curves.new("Banner lettering • RAMADAN","FONT")
     text_curve.body="РАМАДАН"; text_curve.align_x="CENTER"; text_curve.align_y="CENTER"
-    text_curve.size=0.285; text_curve.extrude=0.006; text_curve.bevel_depth=0.0015
+    text_curve.size=0.34; text_curve.extrude=0.012; text_curve.bevel_depth=0.002
     font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     if os.path.exists(font_path): text_curve.font=bpy.data.fonts.load(font_path)
     text_obj=bpy.data.objects.new("Banner • raised golden РАМАДАН lettering",text_curve)
     bpy.context.collection.objects.link(text_obj)
-    text_obj.location=(0,-0.895,3.32); text_obj.rotation_euler=(math.radians(90),0,0); text_obj.data.materials.append(gold_light)
+    text_obj.location=(0,-1.015,3.32); text_obj.rotation_euler=(math.radians(90),0,0); text_obj.data.materials.append(gold_light)
     # Decorative crescent medallions at both ends of the main banner.
     for x in (-0.94,0.94):
         bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=8,major_radius=0.085,minor_radius=0.012,location=(x,-0.875,3.32),rotation=(math.radians(90),0,0))
@@ -687,7 +687,7 @@ def make_hero_banner():
 make_hero_banner()
 # Smaller side pennants remain physically tied to the same curved suspension rope.
 for i,x in enumerate((-2.55,-2.05,2.05,2.55)):
-    make_flag(i,"✦",x)
+    make_flag(i,"",x)
 # Gold tie loops physically join the rope to the branch and palm anchors.
 make_branch("Banner • left anchor tie",[(-3.40,-0.78,3.92),(-3.43,-0.82,3.76),(-3.46,-0.74,3.64)],[0.55,0.30,0.08],gold_light)
 make_branch("Banner • right anchor tie",[(3.00,-0.78,3.62),(3.05,-0.82,3.48),(3.06,-0.74,3.40)],[0.55,0.30,0.08],gold_light)
