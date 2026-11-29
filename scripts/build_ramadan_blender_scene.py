@@ -944,16 +944,16 @@ for py in range(plate_h):
         ridge_far = 0.255 + 0.025*math.sin(u*17.0) + 0.014*math.sin(u*39.0+1.4)
         ridge_near = 0.205 + 0.020*math.sin(u*13.0+0.7) + 0.012*math.sin(u*31.0)
         if v < ridge_far:
-            col = [0.035, 0.070, 0.145]
+            col = [0.075, 0.135, 0.255]
         if v < ridge_near:
-            col = [0.020, 0.050, 0.105]
+            col = [0.045, 0.090, 0.175]
         # Distant low city silhouette with scattered amber windows.
         block = int(u*96)
         block_height = 0.105 + 0.035*(0.5+0.5*math.sin(block*2.37)) + (0.035 if block%11 in (2,3) else 0.0)
         if v < block_height:
-            col = [0.020, 0.045, 0.078]
+            col = [0.050, 0.090, 0.145]
             if block % 3 == 0 and int(v*180) % 7 in (2,3,4) and int(u*plate_w)%13 in (3,4,5):
-                col = [0.95, 0.57, 0.22]
+                col = [1.0, 0.68, 0.32]
         pixels.extend((col[0], col[1], col[2], 1.0))
 # Paint the stars after the base image in O(1) per star, avoiding a costly per-pixel star search.
 for _ in range(230):
