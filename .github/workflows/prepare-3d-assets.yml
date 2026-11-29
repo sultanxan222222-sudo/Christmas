@@ -49,15 +49,15 @@ jobs:
           assert len(gltf.get("animations", [])) >= 3, "Scene animation clips are missing"
           names = [node.get("name", "").lower() for node in gltf.get("nodes", [])]
           required = [
-              "mosque • main prayer hall walls",
-              "mosque • grand emerald central dome",
-              "left • ornate minaret",
-              "right • ornate minaret",
-              "kitten • curled body",
-              "living broadleaf canopy",
-              "right tree • mature curved trunk",
-              "left lantern • clear glass chamber",
-              "right lantern • clear glass chamber",
+              # Imported, detailed CC0 hero assets (the old procedural stand-ins
+              # are intentionally removed before import).
+              "mosque • detailed cc0 hero asset",
+              "left • mature broadleaf tree asset",
+              "right • mature broadleaf tree asset",
+              "sleeping kitten • detailed cc0 asset",
+              "left lantern • detailed cc0 asset",
+              "right lantern • detailed cc0 asset",
+              # Handcrafted foreground elements retained in the final scene.
               "central embroidered banner",
               "courtyard • reflective geometric paving",
           ]
