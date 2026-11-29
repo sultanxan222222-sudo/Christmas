@@ -675,8 +675,8 @@ def make_hero_banner():
     text_curve=bpy.data.curves.new("Banner lettering • RAMADAN","FONT")
     text_curve.body="РАМАДАН"; text_curve.align_x="CENTER"; text_curve.align_y="CENTER"
     text_curve.size=0.285; text_curve.extrude=0.006; text_curve.bevel_depth=0.0015
-     font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-     if os.path.exists(font_path): text_curve.font=bpy.data.fonts.load(font_path)
+    font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    if os.path.exists(font_path): text_curve.font=bpy.data.fonts.load(font_path)
     text_obj=bpy.data.objects.new("Banner • raised golden РАМАДАН lettering",text_curve)
     bpy.context.collection.objects.link(text_obj)
     text_obj.location=(0,-0.895,3.32); text_obj.rotation_euler=(math.radians(90),0,0); text_obj.data.materials.append(gold_light)
