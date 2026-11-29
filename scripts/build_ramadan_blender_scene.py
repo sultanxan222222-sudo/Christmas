@@ -631,8 +631,8 @@ def make_flag(index, letter, x):
     text_curve.body = letter
     text_curve.align_x = "CENTER"
     text_curve.align_y = "CENTER"
-    text_curve.size = 0.285
-    text_curve.extrude = 0.004
+    text_curve.size = 0.22
+    text_curve.extrude = 0.003
     text_curve.bevel_depth = 0.0015
     text_obj = bpy.data.objects.new("Gold lettering • " + letter, text_curve)
     bpy.context.collection.objects.link(text_obj)
@@ -674,10 +674,12 @@ def make_hero_banner():
     make_branch("Banner • gold lower embroidered border",[(-width/2,-0.86,2.96),(0,-0.86,2.90),(width/2,-0.86,2.96)],[0.07,0.09,0.07],gold_light)
     text_curve=bpy.data.curves.new("Banner lettering • RAMADAN","FONT")
     text_curve.body="РАМАДАН"; text_curve.align_x="CENTER"; text_curve.align_y="CENTER"
-    text_curve.size=0.43; text_curve.extrude=0.008; text_curve.bevel_depth=0.002
+    text_curve.size=0.285; text_curve.extrude=0.006; text_curve.bevel_depth=0.0015
+     font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+     if os.path.exists(font_path): text_curve.font=bpy.data.fonts.load(font_path)
     text_obj=bpy.data.objects.new("Banner • raised golden РАМАДАН lettering",text_curve)
     bpy.context.collection.objects.link(text_obj)
-    text_obj.location=(0,-0.87,3.30); text_obj.rotation_euler=(math.radians(90),0,0); text_obj.data.materials.append(gold_light)
+    text_obj.location=(0,-0.895,3.32); text_obj.rotation_euler=(math.radians(90),0,0); text_obj.data.materials.append(gold_light)
     # Decorative crescent medallions at both ends of the main banner.
     for x in (-0.94,0.94):
         bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=8,major_radius=0.085,minor_radius=0.012,location=(x,-0.875,3.32),rotation=(math.radians(90),0,0))
@@ -916,24 +918,24 @@ for py in range(plate_h):
         cloud_a = math.exp(-(((u-0.18)/0.22)**2 + ((v-0.49)/0.075)**2)*1.7)
         cloud_b = math.exp(-(((u-0.82)/0.25)**2 + ((v-0.46)/0.082)**2)*1.7)
         cloud_c = math.exp(-(((u-0.51)/0.34)**2 + ((v-0.56)/0.045)**2)*2.0)
-        cloud = 0.105*cloud_a + 0.092*cloud_b + 0.050*cloud_c
+        cloud = 0.145*cloud_a + 0.125*cloud_b + 0.070*cloud_c
         col[0] += cloud*0.62
         col[1] += cloud*0.78
         col[2] += cloud
         # Distant mountain ridges retain a blue atmospheric separation from the sky.
-        ridge_far = 0.235 + 0.025*math.sin(u*17.0) + 0.014*math.sin(u*39.0+1.4)
-        ridge_near = 0.185 + 0.020*math.sin(u*13.0+0.7) + 0.012*math.sin(u*31.0)
+        ridge_far = 0.255 + 0.025*math.sin(u*17.0) + 0.014*math.sin(u*39.0+1.4)
+        ridge_near = 0.205 + 0.020*math.sin(u*13.0+0.7) + 0.012*math.sin(u*31.0)
         if v < ridge_far:
-            col = [0.018, 0.038, 0.090]
+            col = [0.035, 0.070, 0.145]
         if v < ridge_near:
-            col = [0.010, 0.025, 0.064]
+            col = [0.020, 0.050, 0.105]
         # Distant low city silhouette with scattered amber windows.
         block = int(u*96)
         block_height = 0.105 + 0.035*(0.5+0.5*math.sin(block*2.37)) + (0.035 if block%11 in (2,3) else 0.0)
         if v < block_height:
-            col = [0.014, 0.031, 0.058]
-            if block % 4 == 0 and int(v*180) % 7 in (2,3) and int(u*plate_w)%13 in (3,4):
-                col = [0.42, 0.27, 0.12]
+            col = [0.020, 0.045, 0.078]
+            if block % 3 == 0 and int(v*180) % 7 in (2,3,4) and int(u*plate_w)%13 in (3,4,5):
+                col = [0.95, 0.57, 0.22]
         pixels.extend((col[0], col[1], col[2], 1.0))
 # Paint the stars after the base image in O(1) per star, avoiding a costly per-pixel star search.
 for _ in range(230):
