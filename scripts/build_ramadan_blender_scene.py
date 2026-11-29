@@ -870,14 +870,29 @@ for index, position in enumerate(prayer_light_positions):
     bpy.context.collection.objects.link(light_obj)
     light_obj.location = position
 
+
+# Soft deep-blue night sky and distant cloud banks, kept behind the architecture.
+cloud_mat=pbr_material("Night sky • silver blue cloud",(0.055,0.09,0.16),0.0,0.94)
+for idx in range(8):
+    side=-1 if idx<4 else 1
+    x=side*star_rng.uniform(3.2,4.5)
+    z=star_rng.uniform(1.6,2.8)
+    y=star_rng.uniform(1.6,2.4)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=0.55,location=(x,y,z))
+    cloud=bpy.context.object
+    cloud.name="Distant night cloud • soft bank"
+    cloud.scale=(1.5,0.35,0.45)
+    cloud.data.materials.append(cloud_mat)
+    for p in cloud.data.polygons: p.use_smooth=True
+
 # A field of tiny emissive 3D stars behind the architecture.
 star_mat = pbr_material("Ramadan • cool starlight", (0.48, 0.72, 0.88), 0.0, 0.3, (0.18, 0.34, 0.52))
 star_rng = random.Random(20261127)
-for index in range(42):
-    radius = star_rng.uniform(0.008, 0.019)
+for index in range(140):
+    radius = star_rng.uniform(0.006, 0.016)
     x = star_rng.uniform(-2.25, 2.25)
-    y = star_rng.uniform(1.35, 2.95)
-    z = star_rng.uniform(2.65, 4.0)
+    y = star_rng.uniform(1.8, 3.8)
+    z = star_rng.uniform(3.25, 5.1)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=radius, location=(x, y, z))
     star_obj = bpy.context.object
     star_obj.name = "Distant 3D star %02d" % index
@@ -916,10 +931,10 @@ elif "BLENDER_EEVEE" in available_engines:
 camera_data = bpy.data.cameras.new("Ramadan hero preview camera")
 camera = bpy.data.objects.new("Ramadan hero preview camera", camera_data)
 scene.collection.objects.link(camera)
-camera.location = (2.25, -13.2, 5.55)
+camera.location = (2.15, -12.7, 5.65)
 target = Vector((0.0, -0.10, 1.95))
 camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-camera_data.lens = 38
+camera_data.lens = 50
 scene.camera = camera
 key_data = bpy.data.lights.new("Preview softbox key", "AREA")
 key_data.energy = 2400
@@ -960,9 +975,9 @@ fog_nodes.clear()
 out_node = fog_nodes.new("ShaderNodeOutputMaterial")
 volume_node = fog_nodes.new("ShaderNodeVolumePrincipled")
 volume_node.inputs["Color"].default_value = (0.16, 0.23, 0.34, 1.0)
-volume_node.inputs["Density"].default_value = 0.012
+volume_node.inputs["Density"].default_value = 0.0012
 fog_mat.node_tree.links.new(volume_node.outputs["Volume"], out_node.inputs["Volume"])
-bpy.ops.mesh.primitive_cube_add(size=200, location=(0, 0, 0))
+bpy.ops.mesh.primitive_cube_add(size=48, location=(0, 0, 1.0))
 fog_box = bpy.context.object
 fog_box.name = "Cinematic atmospheric volume"
 fog_box.data.materials.append(fog_mat)
