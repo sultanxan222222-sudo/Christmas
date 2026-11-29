@@ -891,20 +891,73 @@ for index, position in enumerate(prayer_light_positions):
     light_obj.location = position
 
 
-# Soft deep-blue night sky and distant cloud banks, kept behind the architecture.
-cloud_rng=random.Random(20261128)
-cloud_mat=pbr_material("Night sky • silver blue cloud",(0.055,0.09,0.16),0.0,0.94)
-for idx in range(8):
-    side=-1 if idx<4 else 1
-    x=side*cloud_rng.uniform(3.2,4.5)
-    z=cloud_rng.uniform(1.6,2.8)
-    y=cloud_rng.uniform(1.6,2.4)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=0.55,location=(x,y,z))
-    cloud=bpy.context.object
-    cloud.name="Distant night cloud • soft bank"
-    cloud.scale=(1.5,0.35,0.45)
-    cloud.data.materials.append(cloud_mat)
-    for p in cloud.data.polygons: p.use_smooth=True
+# A true pre-rendered background plate: one textured image plane behind all 3D foreground assets.
+# The distant sky, mountain silhouettes, cloud glow and far city are baked into this single image.
+from array import array
+plate_w, plate_h = 1280, 720
+plate_img = bpy.data.images.new("Ramadan • pre-rendered night panorama", width=plate_w, height=plate_h, alpha=True)
+rng_plate = random.Random(20261129)
+pixels = array('f')
+stars = [(rng_plate.random(), rng_plate.uniform(0.56, 0.98), rng_plate.uniform(0.35, 0.85)) for _ in range(190)]
+for py in range(plate_h):
+    v = py / float(plate_h - 1)
+    for px in range(plate_w):
+        u = px / float(plate_w - 1)
+        # Deep indigo zenith fading into a luminous blue-violet horizon.
+        t = max(0.0, min(1.0, (v - 0.10) / 0.62))
+        col = [0.006 + 0.025*t, 0.014 + 0.055*t, 0.050 + 0.105*t]
+        horizon_glow = math.exp(-((v - 0.34) / 0.16) ** 2) * (0.025 + 0.025*math.sin(u*math.pi))
+        col[0] += horizon_glow*0.55
+        col[1] += horizon_glow*0.62
+        col[2] += horizon_glow
+        # Soft, broad cloud banks are painted into the plate, not built as 3D rocks.
+        cloud = (math.exp(-(((u-0.18)/0.19)**2 + ((v-0.48)/0.055)**2)*2.0)
+                 + math.exp(-(((u-0.82)/0.22)**2 + ((v-0.45)/0.06)**2)*2.0))*0.018
+        col[0] += cloud*0.55; col[1] += cloud*0.72; col[2] += cloud
+        # Two layered mountain ridges at the far horizon.
+        ridge_far = 0.235 + 0.025*math.sin(u*17.0) + 0.014*math.sin(u*39.0+1.4)
+        ridge_near = 0.185 + 0.020*math.sin(u*13.0+0.7) + 0.012*math.sin(u*31.0)
+        if v < ridge_far:
+            col = [0.010, 0.026, 0.064]
+        if v < ridge_near:
+            col = [0.006, 0.017, 0.041]
+        # Distant low city silhouette with scattered warm window lights.
+        skyline = 0.105
+        block = int(u*96)
+        block_height = 0.105 + 0.035*(0.5+0.5*math.sin(block*2.37)) + (0.035 if block%11 in (2,3) else 0.0)
+        if v < block_height:
+            col = [0.009, 0.023, 0.045]
+            if block % 4 == 0 and int(v*180) % 7 in (2,3) and int(u*plate_w)%13 in (3,4):
+                col = [0.24, 0.16, 0.075]
+        # Small stars are baked into the sky plate.
+        if v > 0.57:
+            for sx, sy, sr in stars:
+                if abs(u-sx) < 0.0012 and abs(v-sy) < 0.0022:
+                    col = [0.42*sr, 0.57*sr, 0.82*sr]
+                    break
+        pixels.extend((col[0], col[1], col[2], 1.0))
+plate_img.pixels.foreach_set(pixels)
+plate_img.pack()
+plate_mat = bpy.data.materials.new("Ramadan • baked cinematic night background")
+plate_mat.use_nodes = True
+nodes = plate_mat.node_tree.nodes
+nodes.clear()
+out = nodes.new("ShaderNodeOutputMaterial")
+emission = nodes.new("ShaderNodeEmission")
+emission.inputs["Strength"].default_value = 0.85
+tex = nodes.new("ShaderNodeTexImage")
+tex.image = plate_img
+plate_mat.node_tree.links.new(tex.outputs["Color"], emission.inputs["Color"])
+plate_mat.node_tree.links.new(emission.outputs["Emission"], out.inputs["Surface"])
+plate_mesh = bpy.data.meshes.new("Single flat background plate mesh")
+plate_mesh.from_pydata([(-9.0, 4.8, -1.0), (9.0, 4.8, -1.0), (9.0, 4.8, 9.0), (-9.0, 4.8, 9.0)], [], [(0,1,2,3)])
+uv = plate_mesh.uv_layers.new(name="Background UV")
+for loop, coord in zip(uv.data, [(0,0),(1,0),(1,1),(0,1)]):
+    loop.uv = coord
+plate_obj = bpy.data.objects.new("BACKGROUND PLATE • single pre-rendered panorama", plate_mesh)
+bpy.context.collection.objects.link(plate_obj)
+plate_obj.data.materials.append(plate_mat)
+# Remove the former primitive cloud spheres: the distant atmosphere is now baked into the plate.
 
 # A field of tiny emissive 3D stars behind the architecture.
 star_mat = pbr_material("Ramadan • cool starlight", (0.48, 0.72, 0.88), 0.0, 0.3, (0.18, 0.34, 0.52))
