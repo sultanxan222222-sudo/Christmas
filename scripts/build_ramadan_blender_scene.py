@@ -664,8 +664,54 @@ def decorate_lantern(cx, cy):
     finial.name = "Lantern • pointed finial"
     finial.data.materials.append(gold_light)
 
-decorate_lantern(-0.98, -2.25)
-decorate_lantern(0.98, -2.25)
+
+# Ornate lantern enclosures: transparent glass, sculpted brass base, crown and scrollwork.
+glass_mat=pbr_material("Lantern • translucent warm glass",(0.52,0.24,0.055),0.0,0.12,(0.22,0.075,0.012))
+glass_bsdf=glass_mat.node_tree.nodes.get("Principled BSDF")
+if glass_bsdf:
+    if "Transmission Weight" in glass_bsdf.inputs: glass_bsdf.inputs["Transmission Weight"].default_value=0.58
+    if "Alpha" in glass_bsdf.inputs: glass_bsdf.inputs["Alpha"].default_value=0.32
+    if hasattr(glass_mat,"surface_render_method"): glass_mat.surface_render_method="DITHERED"
+lantern_glow=pbr_material("Lantern • incandescent amber core",(1.0,0.28,0.025),0.0,0.2,(1.0,0.19,0.012))
+def add_lantern_complete(cx,cy,side_label):
+    # Turned brass foot and lower plinth.
+    add_cylinder(side_label+" • broad brass foot",(cx,cy,0.065),0.18,0.09,gold,48,radius_top=0.15,bevel=0.008)
+    add_cylinder(side_label+" • stepped base",(cx,cy,0.125),0.145,0.08,gold_light,48,radius_top=0.12,bevel=0.006)
+    add_cylinder(side_label+" • lower collar",(cx,cy,0.16),0.125,0.035,gold,48)
+    # Glass chamber, visible transparent cylinder with a glowing inner core.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=0.105,depth=0.19,location=(cx,cy,0.25))
+    pane=bpy.context.object; pane.name=side_label+" • clear glass chamber"; pane.data.materials.append(glass_mat)
+    for p in pane.data.polygons:
+        if len(p.vertices)==4: p.use_smooth=True
+    # Crown and shoulder above the chamber.
+    add_cylinder(side_label+" • upper shoulder",(cx,cy,0.355),0.135,0.055,gold,48,radius_top=0.105,bevel=0.006)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=0.10,location=(cx,cy,0.40))
+    cap=bpy.context.object; cap.name=side_label+" • pierced lantern crown"; cap.scale=(1.0,1.0,0.50); cap.data.materials.append(gold)
+    add_cylinder(side_label+" • crown collar",(cx,cy,0.435),0.07,0.045,gold_light,32,radius_top=0.045)
+    add_cylinder(side_label+" • finial",(cx,cy,0.49),0.025,0.09,gold_light,24,radius_top=0.003)
+    # Eight curved brass ribs frame the glass and meet the crown.
+    for i in range(8):
+        ang=math.tau*i/8
+        px=cx+0.112*math.cos(ang); py=cy+0.112*math.sin(ang)
+        make_branch(side_label+" • arched brass rib",
+            [(px,py,0.16),(cx+0.145*math.cos(ang),cy+0.145*math.sin(ang),0.25),
+             (cx+0.11*math.cos(ang),cy+0.11*math.sin(ang),0.35),(cx,cy,0.43)],
+            [0.45,0.38,0.30,0.06],gold_light)
+        # Repeated raised teardrop ornaments around the glass.
+        bx=cx+0.116*math.cos(ang); by=cy+0.116*math.sin(ang)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=0.025,location=(bx,by,0.255))
+        ornament=bpy.context.object; ornament.name=side_label+" • brass glass rosette"
+        ornament.scale=(0.65,0.65,1.8); ornament.data.materials.append(gold)
+    # A tall curved carrying handle, an actual round-section metal tube.
+    handle=make_branch(side_label+" • arched carrying handle",
+        [(cx-0.105,cy,0.39),(cx-0.16,cy,0.56),(cx,cy,0.66),(cx+0.16,cy,0.56),(cx+0.105,cy,0.39)],
+        [0.40,0.34,0.30,0.34,0.40],gold)
+    return pane
+
+add_lantern_complete(-1.52,-1.62,'Left lantern')
+add_lantern_complete(1.52,-1.62,'Right lantern')
+decorate_lantern(-1.52, -1.62)
+decorate_lantern(1.52, -1.62)
 
 # Real flame meshes and warm point lights inside the two glass lanterns.
 def create_flame(name, x, y):
@@ -696,19 +742,19 @@ def create_flame(name, x, y):
         obj.scale = (sx, sy, sz)
         obj.keyframe_insert(data_path="scale", frame=frame)
     light_data = bpy.data.lights.new(name + " • warm glow", "POINT")
-    light_data.energy = 7
+    light_data.energy = 28
     light_data.color = (1.0, 0.32, 0.075)
     light_data.shadow_soft_size = 0.18
     light = bpy.data.objects.new(name + " • warm glow", light_data)
     bpy.context.collection.objects.link(light)
     light.location = (x, y, 0.255)
-    for frame, energy in [(1, 7), (12, 9), (24, 6), (36, 8), (48, 7)]:
+    for frame, energy in [(1, 28), (12, 34), (24, 23), (36, 31), (48, 28)]:
         light_data.energy = energy
         light_data.keyframe_insert(data_path="energy", frame=frame)
     return obj
 
-create_flame("Left lantern • living flame", -0.98, -2.25)
-create_flame("Right lantern • living flame", 0.98, -2.25)
+create_flame("Left lantern • living flame", -1.52, -1.62)
+create_flame("Right lantern • living flame", 1.52, -1.62)
 
 # Hidden-at-night warm point lights at prayer-hall windows and minaret balconies.
 # Filament toggles these by their stable node-name prefix at each prayer time.
