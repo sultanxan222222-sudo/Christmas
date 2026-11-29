@@ -599,34 +599,55 @@ bpy.context.collection.objects.link(rope)
 rope.data.materials.append(gold)
 
 def make_flag(index, letter, x):
-    width, height = 0.36, 0.55
-    nx, nz = 12, 14
+    # A true tapered hanging pennant: narrow shoulders and a long central point.
+    width, height = 0.42, 0.60
+    nx, nz = 18, 18
     verts, faces = [], []
+    top_z = 3.66 + 0.26 * min(1.0, abs(x) / 3.40)
     for iz in range(nz + 1):
         v = iz / nz
         for ix in range(nx + 1):
             u = ix / nx
-            # Real cloth curvature and a gently scalloped lower edge.
-            wave = 0.055 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
-            sag = 0.055 * math.sin(u * math.pi)
-            pointed_tail = 0.30 * math.sin(math.pi * u) * (v ** 4)
-            z = (3.66 + 0.26 * min(1.0,abs(x)/3.40)) - v * 0.62 + sag * v - pointed_tail
-            verts.append((x + (u - 0.5) * width, -0.80 + wave, z))
+            # The cloth narrows toward its lower half and finishes in a distinct V-tip.
+            taper = 1.0 - 0.22 * v
+            wave = 0.045 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
+            sag = 0.035 * math.sin(u * math.pi) * v
+            pointed_tail = 0.40 * math.sin(math.pi * u) * (v ** 3.2)
+            px = x + (u - 0.5) * width * taper
+            pz = top_z - v * height - pointed_tail + sag
+            verts.append((px, -0.805 + wave, pz))
     for iz in range(nz):
         for ix in range(nx):
             a = iz * (nx + 1) + ix
             faces.append((a, a + 1, a + nx + 2, a + nx + 1))
-    mesh = bpy.data.meshes.new("Silk weave mesh")
+    mesh = bpy.data.meshes.new("Pointed silk pennant • sculpted weave")
     mesh.from_pydata(verts, [], faces)
     mesh.update()
-    obj = bpy.data.objects.new("Emerald silk pennant %02d" % index, mesh)
+    obj = bpy.data.objects.new("Emerald pointed silk pennant %02d" % index, mesh)
     bpy.context.collection.objects.link(obj)
     obj.data.materials.append(banner_silk)
     solid = obj.modifiers.new("Silk thickness", "SOLIDIFY")
-    solid.thickness = 0.006
+    solid.thickness = 0.009
     bevel = obj.modifiers.new("Soft cloth edges", "BEVEL")
-    bevel.width = 0.008
+    bevel.width = 0.006
     bevel.segments = 2
+    # Gold piping traces the unmistakable pointed silhouette.
+    edge_points = [
+        (x - width * 0.50, -0.835, top_z),
+        (x - width * 0.42, -0.835, top_z - height * 0.54),
+        (x, -0.835, top_z - height - 0.37),
+        (x + width * 0.42, -0.835, top_z - height * 0.54),
+        (x + width * 0.50, -0.835, top_z),
+    ]
+    piping = make_branch("Pennant • fine gold embroidered outline", edge_points,
+                         [0.045, 0.035, 0.025, 0.035, 0.045], gold_light)
+    # A small gold star motif decorates each pennant without crowding its silhouette.
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.035,
+                                         location=(x, -0.858, top_z - 0.22))
+    motif = bpy.context.object
+    motif.name = "Pennant • gold star ornament"
+    motif.scale = (1.0, 0.22, 1.0)
+    motif.data.materials.append(gold_light)
     # Subtle cloth sway around its suspension point.
     obj.keyframe_insert(data_path="rotation_euler", frame=1)
     obj.rotation_euler.y = math.radians(3.0)
@@ -635,18 +656,6 @@ def make_flag(index, letter, x):
     obj.keyframe_insert(data_path="rotation_euler", frame=40)
     obj.rotation_euler.y = math.radians(3.0)
     obj.keyframe_insert(data_path="rotation_euler", frame=60)
-    text_curve = bpy.data.curves.new("Gold Ramadan lettering", "FONT")
-    text_curve.body = letter
-    text_curve.align_x = "CENTER"
-    text_curve.align_y = "CENTER"
-    text_curve.size = 0.22
-    text_curve.extrude = 0.003
-    text_curve.bevel_depth = 0.0015
-    text_obj = bpy.data.objects.new("Gold lettering • " + letter, text_curve)
-    bpy.context.collection.objects.link(text_obj)
-    text_obj.location = (x, -0.94, 3.58 - height * 0.50)
-    text_obj.rotation_euler = (math.radians(90), 0, 0)
-    text_obj.data.materials.append(gold_light)
 
 
 # One broad central embroidered Ramadan banner, with smaller ornamental side pennants.
@@ -681,7 +690,7 @@ def make_hero_banner():
         make_branch("Banner • gold embroidered side border",[(x,-0.86,3.66),(x,-0.86,3.30),(x,-0.86,2.96)],[0.10,0.08,0.02],gold_light)
     make_branch("Banner • gold lower embroidered border",[(-width/2,-0.86,2.96),(0,-0.86,2.90),(width/2,-0.86,2.96)],[0.07,0.09,0.07],gold_light)
     text_curve=bpy.data.curves.new("Banner lettering • RAMADAN","FONT")
-    text_curve.body="РАМАДАН"; text_curve.align_x="CENTER"; text_curve.align_y="CENTER"
+    text_curve.body="\u0420\u0410\u041c\u0410\u0414\u0410\u041d"; text_curve.align_x="CENTER"; text_curve.align_y="CENTER"
     text_curve.size=0.34; text_curve.extrude=0.012; text_curve.bevel_depth=0.002
     font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     if os.path.exists(font_path): text_curve.font=bpy.data.fonts.load(font_path)
