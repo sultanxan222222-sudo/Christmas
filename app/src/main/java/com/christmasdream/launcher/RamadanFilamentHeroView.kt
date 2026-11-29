@@ -127,8 +127,10 @@ class RamadanFilamentHeroView @JvmOverloads constructor(
         try {
             val viewer = ModelViewer(surfaceView)
             modelViewer = viewer
+            // The hero composition is intentionally fixed-camera, like a pre-rendered
+            // survival-horror background: user gestures must never orbit, pan or zoom it.
+            // Consume touch input so the 3D foreground stays registered to its background plate.
             surfaceView.setOnTouchListener { _, event ->
-                viewer.onTouchEvent(event)
                 if (event.action == MotionEvent.ACTION_UP) performClick()
                 true
             }
