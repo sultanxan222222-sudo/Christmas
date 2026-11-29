@@ -988,33 +988,12 @@ moon_obj = bpy.data.objects.new("Moonlight • cool cinematic rim", moon_data)
 scene.collection.objects.link(moon_obj)
 moon_obj.location = (4.5, 3.0, 7.5)
 moon_obj.rotation_euler = (Vector((0.0, 0.0, 1.0)) - moon_obj.location).to_track_quat("-Z", "Y").to_euler()
-fog_mat = bpy.data.materials.new("Night atmosphere • subtle volumetric haze")
-fog_mat.use_nodes = True
-fog_nodes = fog_mat.node_tree.nodes
-fog_nodes.clear()
-out_node = fog_nodes.new("ShaderNodeOutputMaterial")
-volume_node = fog_nodes.new("ShaderNodeVolumePrincipled")
-volume_node.inputs["Color"].default_value = (0.16, 0.23, 0.34, 1.0)
-volume_node.inputs["Density"].default_value = 0.0012
-fog_mat.node_tree.links.new(volume_node.outputs["Volume"], out_node.inputs["Volume"])
-bpy.ops.mesh.primitive_cube_add(size=48, location=(0, 0, 1.0))
-fog_box = bpy.context.object
-fog_box.name = "Cinematic atmospheric volume"
-fog_box.data.materials.append(fog_mat)
+# The dark navy world and layered cloud meshes provide the night atmosphere.
+# Avoid a giant volumetric cube: it made the preview foggy and unnecessarily expensive.
 if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
     scene.eevee.taa_render_samples = 32
 bpy.ops.render.render(write_still=True)
 print("Rendered 3D scene preview:", scene.render.filepath)
-
-# The 200-unit fog volume is preview-only. Exporting it would make Filament's
-# transformToUnitCube fit a huge invisible box and shrink every visible asset.
-bpy.data.objects.remove(fog_box, do_unlink=True)
-
-# Save the complete editable native Blender scene before exporting the runtime GLB.
-bpy.ops.object.select_all(action="SELECT")
-bpy.context.view_layer.objects.active = mosque_root
-bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
-print("Saved editable Blender project:", BLEND_OUT, os.path.getsize(BLEND_OUT), "bytes")
 
 # Select every scene object for a complete self-contained GLB export.
 bpy.ops.object.select_all(action="SELECT")
