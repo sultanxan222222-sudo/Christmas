@@ -998,6 +998,62 @@ for index in range(140):
     star_obj.name = "Distant 3D star %02d" % index
     star_obj.data.materials.append(star_mat)
 
+# Replace the handcrafted proxy meshes with the actual high-detail CC0 hero assets.
+# This is the structural fix: the previous render downloaded these models but never
+# imported them, leaving only low-detail hand-built stand-ins in the final scene.
+proxy_prefixes = (
+    "mosque •", "custom mosque •", "left • ornate minaret", "right • ornate minaret",
+    "kitten •", "sacred tree •", "right tree •", "living broadleaf canopy",
+    "left lantern", "right lantern", "lantern •",
+    "ramadan mosque • handcrafted master model",
+    "blessed tree • handcrafted master model",
+    "palm anchor • handcrafted master model",
+    "sleeping kitten • handcrafted master model",
+    "left ornate lantern • handcrafted master model",
+    "right ornate lantern • handcrafted master model",
+)
+for obj in list(bpy.data.objects):
+    low = obj.name.lower()
+    if any(low.startswith(prefix) for prefix in proxy_prefixes):
+        bpy.data.objects.remove(obj, do_unlink=True)
+
+# The mosque asset is a textured, multi-mesh architectural model with real
+# windows, doors, domes, balconies and two minarets. Preserve its geometry;
+# recolor only its named stone/metal materials to the agreed emerald-and-gold palette.
+mosque_asset_root, mosque_asset_objects = import_group(
+    "mosque_two_minarets.glb", "Mosque • detailed CC0 hero asset", 1.0, (0.0, 0.0, 0.0)
+)
+mosque_asset_root.scale = (0.105, 0.105, 0.075)
+tint_mosque(mosque_asset_objects)
+
+# Mature broadleaf trees replace the procedural leaf blobs and tube branches.
+left_tree_root, left_tree_objects = import_group(
+    "broadleaf_canopy_tree.glb", "Left • mature broadleaf tree asset", 0.13, (-3.05, 0.05, 0.0)
+)
+right_tree_root, right_tree_objects = import_group(
+    "broadleaf_canopy_tree.glb", "Right • mature broadleaf tree asset", 0.13, (3.05, 0.05, 0.0)
+)
+
+# A fully modeled sleeping cat replaces the cluster of primitive spheres.
+cat_asset_root, cat_asset_objects = import_group(
+    "sleeping_cat.glb", "Sleeping kitten • detailed CC0 asset", 0.90, (-2.52, -1.60, 0.035)
+)
+
+# Detailed brass-and-glass lantern assets replace the simplified cylinders.
+left_lantern_asset_root, left_lantern_asset_objects = import_group(
+    "brass_hurricane_lantern.glb", "Left lantern • detailed CC0 asset", 2.35, (-1.52, -1.62, 0.015)
+)
+right_lantern_asset_root, right_lantern_asset_objects = import_group(
+    "brass_hurricane_lantern.glb", "Right lantern • detailed CC0 asset", 2.35, (1.52, -1.62, 0.015)
+)
+
+# Keep the animated flame volumes inside the newly imported glass chambers.
+# Existing flame objects are retained; their scale/position is tuned to the
+# source lantern's 0.13 m-high glass chamber after the 2.35x model scale.
+for flame in (o for o in bpy.data.objects if "living flame" in o.name.lower()):
+    flame.scale = (0.72, 0.72, 0.72)
+    flame.location.z = 0.17
+
 # A subtle breathing motion for the sleeping kitten.
 for frame, factor in [(1, 1.0), (30, 1.018), (60, 1.0)]:
     cat_root.scale = (1.0 * factor, 1.0, 1.0 * factor)
