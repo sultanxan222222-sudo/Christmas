@@ -2,6 +2,10 @@ name: Build Ramadan Dream Launcher APKs
 on:
   push:
     branches: [ ramadan-islamic-launcher ]
+  workflow_run:
+    workflows: ["Prepare Ramadan 3D model assets"]
+    types: [completed]
+    branches: [ramadan-islamic-launcher]
   workflow_dispatch:
 concurrency:
   group: ramadan-apk-${{ github.ref }}
