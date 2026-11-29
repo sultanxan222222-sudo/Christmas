@@ -533,20 +533,21 @@ ground.data.materials.append(night_ground)
 
 # Reflective hand-laid courtyard: individually separated stone slabs in one mesh.
 pavers=[
- pbr_material("Courtyard • midnight marble",(0.025,0.065,0.075),0.22,0.19),
- pbr_material("Courtyard • blue-black marble",(0.012,0.035,0.052),0.26,0.16),
- pbr_material("Courtyard • deep teal stone",(0.018,0.080,0.070),0.18,0.22),
- pbr_material("Courtyard • warm reflection stone",(0.10,0.065,0.040),0.20,0.20),
+ pbr_material("Courtyard • midnight marble",(0.022,0.050,0.057),0.22,0.19),
+ pbr_material("Courtyard • blue-black marble",(0.018,0.043,0.052),0.26,0.16),
+ pbr_material("Courtyard • deep teal stone",(0.024,0.057,0.055),0.18,0.22),
+ pbr_material("Courtyard • warm reflection stone",(0.030,0.052,0.050),0.20,0.20),
 ]
 tile_verts=[]; tile_faces=[]; tile_ids=[]
-cols,rows=18,12
+# Broad, low-contrast stone slabs: avoid the checkerboard / miniature diorama look.
+cols,rows=10,7
 xmin,xmax=-3.95,3.95
 ymin,ymax=-2.85,1.85
 tw=(xmax-xmin)/cols; th=(ymax-ymin)/rows
 for row in range(rows):
     for col in range(cols):
-        x0=xmin+col*tw+0.012; x1=xmin+(col+1)*tw-0.012
-        y0=ymin+row*th+0.012; y1=ymin+(row+1)*th-0.012
+        x0=xmin+col*tw+0.004; x1=xmin+(col+1)*tw-0.004
+        y0=ymin+row*th+0.004; y1=ymin+(row+1)*th-0.004
         b=len(tile_verts)
         tile_verts.extend([(x0,y0,0.006),(x1,y0,0.006),(x1,y1,0.006),(x0,y1,0.006)])
         tile_faces.append((b,b+1,b+2,b+3))
@@ -600,7 +601,7 @@ rope.data.materials.append(gold)
 
 def make_flag(index, letter, x):
     # A true tapered hanging pennant: narrow shoulders and a long central point.
-    width, height = 0.42, 0.60
+    width, height = 0.50, 0.68
     nx, nz = 18, 18
     verts, faces = [], []
     top_z = 3.66 + 0.26 * min(1.0, abs(x) / 3.40)
@@ -612,7 +613,7 @@ def make_flag(index, letter, x):
             taper = 1.0 - 0.22 * v
             wave = 0.045 * math.sin(u * math.pi * 2.2 + index * 0.7) * v
             sag = 0.035 * math.sin(u * math.pi) * v
-            pointed_tail = 0.40 * math.sin(math.pi * u) * (v ** 3.2)
+            pointed_tail = 0.58 * math.sin(math.pi * u) * (v ** 2.8)
             px = x + (u - 0.5) * width * taper
             pz = top_z - v * height - pointed_tail + sag
             verts.append((px, -0.805 + wave, pz))
@@ -635,12 +636,12 @@ def make_flag(index, letter, x):
     edge_points = [
         (x - width * 0.50, -0.835, top_z),
         (x - width * 0.42, -0.835, top_z - height * 0.54),
-        (x, -0.835, top_z - height - 0.37),
+        (x, -0.835, top_z - height - 0.56),
         (x + width * 0.42, -0.835, top_z - height * 0.54),
         (x + width * 0.50, -0.835, top_z),
     ]
     piping = make_branch("Pennant • fine gold embroidered outline", edge_points,
-                         [0.045, 0.035, 0.025, 0.035, 0.045], gold_light)
+                         [0.035, 0.030, 0.022, 0.030, 0.035], gold_light)
     # A small gold star motif decorates each pennant without crowding its silhouette.
     bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.035,
                                          location=(x, -0.858, top_z - 0.22))
