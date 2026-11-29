@@ -114,98 +114,119 @@ cat_objects=[]
 lantern_left_objects=[]
 lantern_right_objects=[]
 
-# Dense, layered broadleaf foliage overlay with curved individual leaves.
+# Curved 3D leaf clusters with a closed, gently ridged profile.
 def add_realistic_leaf_canopy(cx, cy, seed):
-    rng = random.Random(seed)
-    leaf_mats = [
-        pbr_material("Foliage • deep emerald", (0.018, 0.105, 0.045), 0.0, 0.82),
-        pbr_material("Foliage • forest green", (0.035, 0.19, 0.072), 0.0, 0.78),
-        pbr_material("Foliage • fresh leaf", (0.075, 0.27, 0.105), 0.0, 0.74),
-        pbr_material("Foliage • moonlit leaf", (0.12, 0.31, 0.14), 0.0, 0.72),
+    rng=random.Random(seed)
+    leaf_mats=[
+        pbr_material("Foliage • deep emerald",(0.012,0.075,0.026),0.0,0.83),
+        pbr_material("Foliage • forest green",(0.025,0.145,0.045),0.0,0.78),
+        pbr_material("Foliage • fresh leaf",(0.075,0.235,0.065),0.0,0.73),
+        pbr_material("Foliage • moonlit leaf",(0.19,0.36,0.095),0.0,0.70),
     ]
-    verts, faces, material_ids = [], [], []
-    clusters = [(-0.48,0.00,2.28,0.68,0.56,0.48),(0.00,0.00,2.52,0.76,0.62,0.52),
-                (0.48,0.02,2.30,0.68,0.55,0.48),(-0.22,0.08,2.83,0.60,0.48,0.42),
-                (0.30,0.06,2.84,0.60,0.48,0.42),(0.00,-0.34,2.20,0.68,0.48,0.40)]
+    verts=[]; faces=[]; mids=[]
+    clusters=[(-0.70,0.0,2.38,0.78,0.55,0.52),(-0.20,0.0,2.66,0.86,0.62,0.58),
+              (0.42,0.02,2.48,0.78,0.58,0.55),(-0.48,0.08,3.02,0.68,0.48,0.43),
+              (0.20,0.05,3.04,0.70,0.48,0.44),(0.0,-0.34,2.25,0.72,0.50,0.42)]
     for ox,oy,oz,rx,ry,rz in clusters:
-        for _ in range(190):
+        for _ in range(145):
             while True:
                 dx,dy,dz=(rng.uniform(-1,1) for _ in range(3))
-                if dx*dx+dy*dy+dz*dz <= 1: break
-            px,py,pz=cx+ox+dx*rx,cy+oy+dy*ry,oz+dz*rz
-            length=rng.uniform(0.16,0.255)
-            width=length*rng.uniform(0.34,0.56)
-            angle=rng.uniform(0,math.tau)
-            ux,uy=math.cos(angle),math.sin(angle)
-            vx,vy=-uy,ux
+                if dx*dx+dy*dy+dz*dz<=1: break
+            center=Vector((cx+ox+dx*rx,cy+oy+dy*ry,oz+dz*rz))
+            tangent=Vector((rng.uniform(-1,1),rng.uniform(-0.7,0.7),rng.uniform(-0.45,0.7))).normalized()
+            side=tangent.cross(Vector((0,0,1)))
+            if side.length<0.08: side=tangent.cross(Vector((0,1,0)))
+            side.normalize()
+            normal=tangent.cross(side).normalized()
+            length=rng.uniform(0.115,0.205)
+            width=length*rng.uniform(0.20,0.34)
+            rings=[(0.0,0.0),(0.24,0.72),(0.52,1.0),(0.80,0.62),(1.0,0.0)]
+            top=[]; bottom=[]
+            for t,w in rings:
+                spine=center+tangent*((t-0.5)*length)
+                ridge=normal*(0.018*math.sin(math.pi*t))
+                half=side*(width*w)
+                top.extend([spine-half+ridge,spine+ridge+normal*0.006,spine+half+ridge])
+                bottom.extend([spine-half-ridge*0.15-normal*0.004,spine-ridge*0.15-normal*0.004,spine+half-ridge*0.15-normal*0.004])
             base=len(verts)
-            # Sculpted leaf: tapered silhouette, raised central vein and curved surface.
-            verts.extend([
-                (px-ux*length*0.50,py-uy*length*0.50,pz),
-                (px-ux*length*0.22-vx*width*0.42,py-uy*length*0.22-vy*width*0.42,pz+0.008),
-                (px+ux*length*0.08-vx*width*0.50,py+uy*length*0.08-vy*width*0.50,pz+0.014),
-                (px+ux*length*0.08,py+uy*length*0.08,pz+0.040),
-                (px+ux*length*0.08+vx*width*0.50,py+uy*length*0.08+vy*width*0.50,pz+0.014),
-                (px-ux*length*0.22+vx*width*0.42,py-uy*length*0.22+vy*width*0.42,pz+0.008),
-                (px+ux*length*0.50,py+uy*length*0.50,pz+0.002)])
-            faces.extend([(base,base+1,base+3),(base+1,base+2,base+3),
-                          (base+2,base+4,base+3),(base+4,base+5,base+3),
-                          (base+5,base+6,base+3)])
-            mi=rng.choices(range(4),[24,42,27,7])[0]
-            material_ids.extend([mi]*4)
-    mesh=bpy.data.meshes.new("Layered broadleaf canopy • individual leaves")
+            verts.extend([tuple(v) for v in top+bottom])
+            for ri in range(4):
+                q=ri*3
+                faces.extend([(base+q,base+q+1,base+q+4,base+q+3),
+                              (base+q+1,base+q+2,base+q+5,base+q+4),
+                              (base+15+q+3,base+15+q+4,base+15+q+1,base+15+q),
+                              (base+15+q+4,base+15+q+5,base+15+q+2,base+15+q+1)])
+            for ri in range(4):
+                for col in (0,2):
+                    aa=base+ri*3+col
+                    bb=base+(ri+1)*3+col
+                    faces.append((aa,bb,bb+15,aa+15))
+            mi=rng.choices(range(4),[22,42,27,9])[0]
+            mids.extend([mi]*len(faces[-24:]))
+    mesh=bpy.data.meshes.new("Botanical canopy • sculpted volumetric leaves")
     mesh.from_pydata(verts,[],faces)
     for mat in leaf_mats: mesh.materials.append(mat)
     mesh.update()
-    obj=bpy.data.objects.new("Dense realistic foliage overlay",mesh)
-    bpy.context.collection.objects.link(obj)
-    for poly,mi in zip(mesh.polygons,material_ids):
-        poly.material_index=mi
+    ob=bpy.data.objects.new("Living broadleaf canopy • thousands of curved leaves",mesh)
+    bpy.context.collection.objects.link(ob)
+    # Assign rich but naturally varied leaf greens per closed leaf.
+    face_index=0
+    for mi in mids:
+        if face_index<len(mesh.polygons):
+            mesh.polygons[face_index].material_index=mi
+        face_index+=1
+    for poly in mesh.polygons:
         poly.use_smooth=True
-
-add_realistic_leaf_canopy(-2.42,-0.48,1201)
-add_realistic_leaf_canopy(2.42,-0.48,1202)
- 
-# Replace the generic imported cat silhouette with a bespoke, readable sleeping kitten.
-for source_cat in cat_objects:
-    source_cat.hide_render = True
-    source_cat.hide_viewport = True
-cat_cream = pbr_material("Kitten • warm ivory fur", (0.82,0.66,0.48), 0.0, 0.88)
-cat_white = pbr_material("Kitten • soft white chest", (0.96,0.88,0.72), 0.0, 0.9)
-cat_orange = pbr_material("Kitten • ginger patches", (0.48,0.16,0.045), 0.0, 0.84)
-cat_pink = pbr_material("Kitten • pink nose and ears", (0.65,0.22,0.20), 0.0, 0.75)
-cat_dark = pbr_material("Kitten • closed eyes", (0.055,0.025,0.018), 0.0, 0.7)
-def kitten_ellipsoid(name, loc, scale, mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=loc)
-    ob=bpy.context.object
-    ob.name=name
-    ob.scale=scale
-    bpy.ops.object.shade_smooth()
-    ob.data.materials.append(mat)
     return ob
-# Body lies along the courtyard, head turned slightly toward the viewer.
-kitten_ellipsoid("Sleeping kitten • curled ivory body",(-1.72,-1.52,0.20),(0.48,0.29,0.22),cat_cream)
-kitten_ellipsoid("Sleeping kitten • white chest",(-1.42,-1.64,0.19),(0.24,0.24,0.20),cat_white)
-kitten_ellipsoid("Sleeping kitten • rounded head",(-1.27,-1.43,0.30),(0.23,0.22,0.20),cat_cream)
-for side in (-1,1):
-    ear=kitten_ellipsoid("Sleeping kitten • pointed ear",(-1.40+side*0.22,-1.43,0.46),(0.085,0.075,0.15),cat_orange)
-    ear.rotation_euler.y=side*math.radians(-17)
-    kitten_ellipsoid("Sleeping kitten • inner ear",(-1.40+side*0.22,-1.495,0.46),(0.043,0.018,0.082),cat_pink)
-    # closed curved eyelids as slim dark raised ellipsoids
-    eye=kitten_ellipsoid("Sleeping kitten • closed eyelid",(-1.12,-1.625,0.32),(0.052,0.012,0.014),cat_dark)
-    eye.rotation_euler.z=side*math.radians(9)
-kitten_ellipsoid("Sleeping kitten • nose",(-1.055,-1.632,0.275),(0.025,0.018,0.018),cat_pink)
-for x in (-1.48,-1.18):
-    kitten_ellipsoid("Sleeping kitten • front paw",(x,-1.72,0.095),(0.13,0.105,0.075),cat_white)
-# Curled tail: smooth bevelled curve, clearly separate from body.
-tail_curve=bpy.data.curves.new("Sleeping kitten • curled tail","CURVE")
-tail_curve.dimensions="3D"; tail_curve.bevel_depth=0.065; tail_curve.bevel_resolution=5
-tail_spline=tail_curve.splines.new("BEZIER"); tail_spline.bezier_points.add(3)
-for bp,co in zip(tail_spline.bezier_points,[(-2.08,-1.50,0.20),(-2.22,-1.32,0.29),(-2.12,-1.16,0.36),(-1.96,-1.28,0.31)]):
-    bp.co=co; bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
-tail_obj=bpy.data.objects.new("Sleeping kitten • curled tail",tail_curve)
-bpy.context.collection.objects.link(tail_obj); tail_obj.data.materials.append(cat_orange)
 
+def make_branch(name, points, radii, material):
+    curve=bpy.data.curves.new(name+" • shaped wood","CURVE")
+    curve.dimensions="3D"; curve.resolution_u=16
+    curve.bevel_depth=1.0; curve.bevel_resolution=5
+    spline=curve.splines.new("BEZIER")
+    spline.bezier_points.add(len(points)-1)
+    for bp,co,r in zip(spline.bezier_points,points,radii):
+        bp.co=co; bp.radius=r
+        bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
+    ob=bpy.data.objects.new(name,curve)
+    bpy.context.collection.objects.link(ob); ob.data.materials.append(material)
+    return ob
+
+bark=pbr_material("Tree • deep weathered bark",(0.105,0.043,0.018),0.0,0.92)
+bark_light=pbr_material("Tree • raised warm bark",(0.22,0.095,0.035),0.0,0.88)
+# One large old tree on the left: curved trunk, exposed roots and branching limbs.
+make_branch("Sacred tree • main twisting trunk",[(-2.85,0.04,0.05),(-2.88,0.02,0.75),(-2.55,0.04,1.48),(-2.18,0.02,2.08),(-1.95,0.05,2.55)],[1.05,0.82,0.60,0.36,0.12],bark)
+for i,pts in enumerate([
+ [(-2.62,0.04,1.36),(-3.02,0.03,1.82),(-3.48,0.08,2.16),(-3.80,0.12,2.34)],
+ [(-2.48,0.02,1.65),(-2.12,0.00,2.02),(-1.62,0.05,2.30),(-1.34,0.06,2.52)],
+ [(-2.20,0.02,2.02),(-2.45,0.10,2.48),(-2.63,0.15,2.82),(-2.72,0.18,3.03)],
+ [(-2.03,0.05,2.36),(-1.72,0.12,2.68),(-1.42,0.18,2.91),(-1.18,0.20,3.02)],
+]):
+    make_branch("Sacred tree • spreading limb %02d"%i,pts,[0.52,0.38,0.20,0.035],bark)
+for i,pts in enumerate([
+ [(-2.86,0.06,0.12),(-3.12,0.02,0.20),(-3.42,-0.05,0.10)],
+ [(-2.86,0.06,0.12),(-2.62,-0.12,0.18),(-2.38,-0.22,0.08)],
+ [(-2.84,0.08,0.10),(-2.98,0.28,0.15),(-3.16,0.42,0.07)],
+]):
+    make_branch("Sacred tree • exposed root %02d"%i,pts,[0.35,0.18,0.025],bark_light)
+add_realistic_leaf_canopy(-2.45,-0.02,1201)
+
+# A smaller palm at the right edge anchors the far end of the Ramadan banner.
+make_branch("Right palm • tapered trunk",[(2.95,0.12,0.02),(2.98,0.12,0.95),(3.04,0.10,1.95),(3.00,0.08,2.70)],[0.55,0.43,0.30,0.20],bark)
+palm_green=pbr_material("Palm • deep green fronds",(0.045,0.20,0.075),0.0,0.72)
+for fi in range(9):
+    angle=math.tau*fi/9
+    dx,dy=math.cos(angle),math.sin(angle)
+    pts=[(3.00,0.08,2.66),(3.00+dx*0.42,0.08+dy*0.38,3.02),
+         (3.00+dx*0.92,0.08+dy*0.80,2.92),(3.00+dx*1.26,0.08+dy*1.02,2.55)]
+    make_branch("Right palm • arching frond %02d"%fi,pts,[0.18,0.14,0.075,0.006],palm_green)
+    # Paired narrow leaflets along each frond are true 3D tapered blades.
+    for k in range(1,9):
+        t=k/10
+        px=3.00+dx*(0.42+0.84*t); py=0.08+dy*(0.38+0.64*t); pz=3.02-0.47*t
+        for sign in (-1,1):
+            side_x=-dy*sign; side_y=dx*sign
+            make_branch("Right palm • leaflet",[(px,py,pz),(px+side_x*0.15,py+side_y*0.15,pz-0.10),(px+side_x*0.27,py+side_y*0.27,pz-0.24)],[0.05,0.035,0.002],palm_green)
 # Warm gold, emerald textile and night-ground materials.
 gold = pbr_material("Ramadan • brushed antique gold", (0.72, 0.39, 0.095), 0.82, 0.22)
 gold_light = pbr_material("Ramadan • engraved gold", (0.94, 0.68, 0.25), 0.72, 0.2)
