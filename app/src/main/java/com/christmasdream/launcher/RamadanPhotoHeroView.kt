@@ -32,8 +32,15 @@ class RamadanPhotoHeroView @JvmOverloads constructor(
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val litBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val source: Bitmap = context.assets.open("ramadan_photo.webp").use { stream ->
-        BitmapFactory.decodeStream(stream) ?: error("Could not decode ramadan_photo.webp")
+    private val hasSuppliedPhoto: Boolean = runCatching {
+        context.assets.open("ramadan_photo.webp").use { true }
+    }.getOrDefault(false)
+    private val source: Bitmap = runCatching {
+        context.assets.open("ramadan_photo.webp").use { stream ->
+            BitmapFactory.decodeStream(stream)
+        }
+    }.getOrNull() ?: Bitmap.createBitmap(1536, 864, Bitmap.Config.ARGB_8888).also { fallback ->
+        Canvas(fallback).drawColor(Color.rgb(3, 12, 24))
     }
     private val night: Bitmap = makeNightCopy(source)
     private var prayerLightOn = false
@@ -132,7 +139,13 @@ class RamadanPhotoHeroView @JvmOverloads constructor(
         val canvas = Canvas(result)
         val w = original.width.toFloat()
         val h = original.height.toFloat()
-        canvas.drawBitmap(original, 0f, 0f, bitmapPaint)
+        if (hasSuppliedPhoto) {
+            canvas.drawBitmap(original, 0f, 0f, bitmapPaint)
+        } else {
+            canvas.drawColor(Color.rgb(3, 12, 24))
+            radial(canvas, 0.59f * w, 0.30f * h, 0.30f * w,
+                intArrayOf(Color.argb(55, 255, 211, 142), Color.TRANSPARENT))
+        }
         canvas.drawColor(Color.argb(148, 1, 7, 18))
 
         // Switch off the bright source pixels inside the hanging and floor lanterns,
