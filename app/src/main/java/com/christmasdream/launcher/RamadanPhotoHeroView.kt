@@ -30,12 +30,18 @@ class RamadanPhotoHeroView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val litBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val source: Bitmap = context.assets.open("ramadan_photo.webp").use { stream ->
         BitmapFactory.decodeStream(stream) ?: error("Could not decode ramadan_photo.webp")
     }
     private val night: Bitmap = makeNightCopy(source)
     private var prayerLightOn = false
+    private var transitionFrom = 0f
+    private var transitionTo = 0f
+    private var transitionStartedAt = SystemClock.uptimeMillis()
+    private var lightingProgress = 0f
+    private val transitionDurationMs = 1800L
     private val startedAt = SystemClock.uptimeMillis()
 
     private val stars = listOf(
@@ -80,21 +86,45 @@ class RamadanPhotoHeroView @JvmOverloads constructor(
         val save = canvas.save()
         canvas.scale(sx, sy)
 
-        canvas.drawBitmap(if (prayerLightOn) source else night, 0f, 0f, bitmapPaint)
+        val now = SystemClock.uptimeMillis()
+        val elapsed = (now - transitionStartedAt).coerceAtLeast(0L)
+        val fraction = (elapsed.toFloat() / transitionDurationMs).coerceIn(0f, 1f)
+        lightingProgress = transitionFrom + (transitionTo - transitionFrom) * fraction
+
+        // Exactly two visual states: the original supplied photo and its darkened copy.
+        // Cross-fade between them so the prayer lighting changes gently, without a flash.
+        canvas.drawBitmap(night, 0f, 0f, bitmapPaint)
+        if (lightingProgress > 0f) {
+            litBitmapPaint.alpha = (255f * lightingProgress).roundToInt().coerceIn(0, 255)
+            canvas.drawBitmap(source, 0f, 0f, litBitmapPaint)
+            litBitmapPaint.alpha = 255
+        }
         drawStars(canvas)
 
-        if (prayerLightOn) {
-            drawPrayerLighting(canvas)
+        if (lightingProgress > 0f) {
+            drawPrayerLighting(canvas, lightingProgress)
         }
 
         canvas.restoreToCount(save)
-        if (isAttachedToWindow) postInvalidateDelayed(180L)
+        if (isAttachedToWindow) {
+            val transitioning = fraction < 1f
+            postInvalidateDelayed(if (transitioning) 16L else 180L)
+        }
+    }
+
+    private fun currentLightingProgress(now: Long): Float {
+        val fraction = ((now - transitionStartedAt).toFloat() / transitionDurationMs).coerceIn(0f, 1f)
+        return transitionFrom + (transitionTo - transitionFrom) * fraction
     }
 
     fun setPrayerLightOn(enabled: Boolean) {
         if (prayerLightOn == enabled) return
+        val now = SystemClock.uptimeMillis()
+        transitionFrom = currentLightingProgress(now)
+        transitionTo = if (enabled) 1f else 0f
+        transitionStartedAt = now
         prayerLightOn = enabled
-        postInvalidate()
+        postInvalidateOnAnimation()
     }
 
     private fun makeNightCopy(original: Bitmap): Bitmap {
@@ -146,10 +176,10 @@ class RamadanPhotoHeroView @JvmOverloads constructor(
         return result
     }
 
-    private fun drawPrayerLighting(canvas: Canvas) {
+    private fun drawPrayerLighting(canvas: Canvas, progress: Float) {
         val w = source.width.toFloat()
         val h = source.height.toFloat()
-        val pulse = (0.90f + 0.10f * sin((SystemClock.uptimeMillis() - startedAt) / 760.0).toFloat())
+        val pulse = (0.90f + 0.10f * sin((SystemClock.uptimeMillis() - startedAt) / 760.0).toFloat()) * progress
 
         // Broad illumination that visually joins the separate windows, dome and facade.
         radial(canvas, 0.610f * w, 0.690f * h, 0.255f * w,
