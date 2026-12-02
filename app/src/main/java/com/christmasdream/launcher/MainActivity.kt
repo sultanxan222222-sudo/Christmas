@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     private val prayerNames = linkedMapOf("fajr" to "Фаджр", "dhuhr" to "Зухр", "asr" to "Аср", "maghrib" to "Магриб", "isha" to "Иша")
     private val handler = Handler(Looper.getMainLooper())
     private val timeFormat = SimpleDateFormat("HH:mm", Locale("ru")).apply { timeZone = TimeZone.getTimeZone("Europe/Moscow") }
-    private var heroScene: RamadanFilamentHeroView? = null
+    private var heroScene: RamadanPhotoHeroView? = null
     private val updateClock = object : Runnable {
         override fun run() {
             if (::clockText.isInitialized) clockText.text = when (prefs.getInt("clock", 2)) {
@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         header.addView(settingsButton, LinearLayout.LayoutParams(dp(50), dp(50)).apply { leftMargin = dp(9) })
         page.addView(header)
         if (currentSection == "Главная") {
-        page.addView(createHeroScene(), LinearLayout.LayoutParams(-1, dp(360)).apply {
+        page.addView(createHeroScene(), LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(7)
         })
         val timePanel = LinearLayout(this).apply {
@@ -275,7 +275,7 @@ class MainActivity : Activity() {
 
     private fun createHeroScene(): FrameLayout {
         val frame = FrameLayout(this)
-        val scene = RamadanFilamentHeroView(this).apply {
+        val scene = RamadanPhotoHeroView(this).apply {
             setPrayerLightOn(isMinaretLit())
             setOnClickListener { showPrayerInfo() }
         }
