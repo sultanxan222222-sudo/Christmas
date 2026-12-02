@@ -637,8 +637,18 @@ class MainActivity : Activity() {
 
     private fun buildInstalledAppsGrid(): LinearLayout {
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val installedApps = getInstalledLaunchableApps()
+        // On first launch, show useful app tiles immediately instead of an empty home screen.
+        // The user can freely add or remove these defaults from the tile manager.
+        if (!prefs.getBoolean("home_apps_initialized", false)) {
+            val initialPackages = installedApps.take(8).map { it.activityInfo.packageName }.toSet()
+            prefs.edit()
+                .putStringSet("home_apps", initialPackages)
+                .putBoolean("home_apps_initialized", true)
+                .apply()
+        }
         val selectedPackages = prefs.getStringSet("home_apps", emptySet())?.toSet() ?: emptySet()
-        val apps = getInstalledLaunchableApps().filter { selectedPackages.contains(it.activityInfo.packageName) }
+        val apps = installedApps.filter { selectedPackages.contains(it.activityInfo.packageName) }
         if (apps.isEmpty()) {
             grid.addView(text("Здесь пока пусто. Через меню ⋯ выберите приложения, которые хотите видеть на главном экране.", 12f, 0xFFE5F5EA.toInt()))
         } else {
