@@ -29,12 +29,12 @@ class RamadanPhotoHeroView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val source: Bitmap = context.assets.open("ramadan_photo.webp").use { stream ->
         BitmapFactory.decodeStream(stream) ?: error("Could not decode ramadan_photo.webp")
     }
     private val night: Bitmap = makeNightCopy(source)
-    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var prayerLightOn = false
     private val startedAt = SystemClock.uptimeMillis()
 
