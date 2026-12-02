@@ -34,6 +34,19 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Verify the exact supplied Ramadan photo is packaged
+        run: |
+          test -s app/src/main/assets/ramadan_photo.webp || { echo "Missing original photo: app/src/main/assets/ramadan_photo.webp"; exit 1; }
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          p = Path("app/src/main/assets/ramadan_photo.webp")
+          with Image.open(p) as image:
+              assert image.format == "WEBP", f"Expected WEBP, got {image.format}"
+              assert image.width >= 800 and image.height >= 450, f"Photo resolution too small: {image.size}"
+              image.verify()
+          print("Original Ramadan photo verified")
+          PY
       - name: Download openly licensed adhan audio (CC0)
         run: |
           mkdir -p app/src/main/res/raw
