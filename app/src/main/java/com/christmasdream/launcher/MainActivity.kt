@@ -476,7 +476,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.TRANSPARENT)
         }
         tvClockText = label("20:45", 28f * scale, white, true).apply {
-            setShadowLayer(dp((screenHeight * 0.014f).toInt()), 0f, 0f, 0xFF45BFFF.toInt())
+            setShadowLayer(dp((screenHeight * 0.014f).toInt()).toFloat(), 0f, 0f, 0xFF45BFFF.toInt())
         }
         tvDateText = label("Сб, 6 дек.", 13f * scale, 0xFFE8F4FF.toInt(), false).apply {
             setPadding((screenWidth * 0.008f).toInt(), 0, 0, 0)
