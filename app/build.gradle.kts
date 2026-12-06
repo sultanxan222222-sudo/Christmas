@@ -9,8 +9,8 @@ android {
         applicationId = "com.christmasdream.launcher"
         minSdk = 23
         targetSdk = 28
-        versionCode = 12
-        versionName = "1.5.5"
+        versionCode = 13
+        versionName = "1.5.6"
     }
     flavorDimensions += "device"
     productFlavors {
@@ -20,8 +20,8 @@ android {
         create("tv") {
             dimension = "device"
             applicationIdSuffix = ".tv"
-            versionCode = 13
-            versionName = "1.5.6"
+            versionCode = 14
+            versionName = "1.5.7"
             versionNameSuffix = "-tv"
             minSdk = 26
         }

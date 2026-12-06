@@ -575,9 +575,10 @@ class MainActivity : Activity() {
             Triple("Главная", "⌂", "Главная"),
             Triple("ТВ", "▣", "Телевидение"),
             Triple("Фильмы", "▤", "Фильмы"),
+            Triple("Сериалы", "▶", "Сериалы"),
             Triple("Игры", "♟", "Игры"),
             Triple("Музыка", "♫", "Музыка"),
-            Triple("Приложения", "▦", "Приложения"),
+            Triple("Все приложения", "▦", "Все установленные приложения"),
             Triple("Настройки", "⚙", "Настройки")
         )
         menu.forEach { (target, glyph, description) ->
@@ -603,6 +604,7 @@ class MainActivity : Activity() {
                 v.animate().scaleX(if (focused) 1.09f else 1f).scaleY(if (focused) 1.09f else 1f)
                     .setDuration(130L).start()
             }
+            item.id = View.generateViewId()
             nav.addView(item, LinearLayout.LayoutParams(-1, 0, 1f).apply {
                 topMargin = dp(2)
                 bottomMargin = dp(2)
@@ -670,8 +672,8 @@ class MainActivity : Activity() {
         val screenWidth = resources.configuration.screenWidthDp.coerceAtLeast(600)
         val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
         val scale = screenHeight / 576f
-        val cardHeight = (screenHeight * 0.225f).toInt()
-        val cardWidth = (screenWidth * 0.123f).toInt()
+        val cardHeight = dp(150)
+        val cardWidth = dp(150)
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
@@ -722,8 +724,9 @@ class MainActivity : Activity() {
                     .translationZ(if (focused) dp(10).toFloat() else 0f)
                     .setDuration(150L).start()
             }
-            row.addView(card, LinearLayout.LayoutParams(cardWidth, cardHeight).apply {
-                rightMargin = (screenWidth * 0.008f).toInt()
+            if (row.childCount == 0 && nav.childCount > 0) card.nextFocusLeftId = nav.getChildAt(0).id
+            row.addView(card, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
+                rightMargin = dp(12)
                 bottomMargin = dp(7)
             })
         }
@@ -787,8 +790,9 @@ class MainActivity : Activity() {
                     v.animate().scaleX(if (focused) 1.045f else 1f).scaleY(if (focused) 1.045f else 1f)
                         .setDuration(130L).start()
                 }
-                appRow.addView(appCard, LinearLayout.LayoutParams((screenWidth * 0.129f).toInt(), (screenHeight * 0.115f).toInt()).apply {
-                    rightMargin = (screenWidth * 0.008f).toInt()
+                if (appRow.childCount == 0 && nav.childCount > 0) appCard.nextFocusLeftId = nav.getChildAt(0).id
+                appRow.addView(appCard, LinearLayout.LayoutParams(dp(150), dp(85)).apply {
+                    rightMargin = dp(12)
                     bottomMargin = dp(5)
                 })
             }
@@ -1391,9 +1395,17 @@ class MainActivity : Activity() {
 
     private fun launch(pkg: String) {
         try {
-            val intent = packageManager.getLaunchIntentForPackage(pkg)
-            if (intent != null) startActivity(intent)
-            else android.widget.Toast.makeText(this, "Не удалось открыть приложение", android.widget.Toast.LENGTH_SHORT).show()
+            // Android TV apps often expose a Leanback entry point instead of a phone launcher activity.
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+                packageManager.getLeanbackLaunchIntentForPackage(pkg)
+                    ?: packageManager.getLaunchIntentForPackage(pkg)
+            else packageManager.getLaunchIntentForPackage(pkg)
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            } else {
+                android.widget.Toast.makeText(this, "У приложения нет доступного экрана запуска", android.widget.Toast.LENGTH_SHORT).show()
+            }
         } catch (_: Exception) {
             android.widget.Toast.makeText(this, "Не удалось открыть приложение", android.widget.Toast.LENGTH_SHORT).show()
         }
