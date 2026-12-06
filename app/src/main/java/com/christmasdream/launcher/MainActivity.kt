@@ -490,7 +490,7 @@ class MainActivity : Activity() {
         timeHeader.addView(tvDateText)
         frame.addView(timeHeader, FrameLayout.LayoutParams(-2, (screenHeight * 0.06f).toInt(), Gravity.TOP or Gravity.START).apply {
             leftMargin = (screenWidth * 0.042f).toInt()
-            topMargin = (screenHeight * 0.015f).toInt()
+            topMargin = (screenHeight * 0.035f).toInt()
         })
 
         val quickActions = LinearLayout(this).apply {
