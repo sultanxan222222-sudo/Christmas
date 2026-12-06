@@ -38,9 +38,14 @@ class ChristmasCinemaActivity : Activity() {
         window.navigationBarColor = Color.rgb(22, 10, 20)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         buildScreen()
-        initializePlayer()
-        val incoming = collectIncomingUris(intent)
-        if (incoming.isNotEmpty()) playUris(incoming) else openPicker()
+        // Let Android draw the player screen before creating Media3 and opening
+        // a potentially slow USB/document-provider picker.
+        playerView.post {
+            if (isFinishing || isDestroyed) return@post
+            initializePlayer()
+            val incoming = collectIncomingUris(intent)
+            if (incoming.isNotEmpty()) playUris(incoming) else openPicker()
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
@@ -177,11 +182,12 @@ class ChristmasCinemaActivity : Activity() {
     }
 
     private fun queryDisplayName(uri: Uri): String? {
-        return try {
-            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
-        } catch (_: Exception) { null }
+        // Do not synchronously query USB/SAF providers on the UI thread.
+        // Some TV file providers stall for several seconds while mounting media.
+        return uri.lastPathSegment
+            ?.substringAfterLast('/')
+            ?.takeIf { it.isNotBlank() && it != "document" }
+            ?.let { android.net.Uri.decode(it) }
     }
 
     private fun openPicker() {
