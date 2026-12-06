@@ -86,10 +86,11 @@ class ChristmasPlaylistPlayer(
 
     fun next() {
         if (tracks.isEmpty()) return
+        // A one-item shuffled playlist must never enter a retry loop.
+        // The previous unbounded loop could lock the player (and UI looper) forever.
         val nextIndex = if (shuffle && tracks.size > 1) {
-            var candidate = currentIndex
-            while (candidate == currentIndex) candidate = ThreadLocalRandom.current().nextInt(tracks.size)
-            candidate
+            val offset = ThreadLocalRandom.current().nextInt(1, tracks.size)
+            (currentIndex + offset) % tracks.size
         } else if (currentIndex < tracks.lastIndex) currentIndex + 1 else if (repeatAll) 0 else currentIndex
         if (nextIndex == currentIndex && !repeatAll && !shuffle) { pause(); seekTo(0); return }
         play(nextIndex)
