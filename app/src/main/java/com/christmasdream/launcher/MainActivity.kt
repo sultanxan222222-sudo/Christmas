@@ -563,9 +563,9 @@ class MainActivity : Activity() {
         GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             if (focused) intArrayOf(0xDD1B6D91.toInt(), 0xD817365A.toInt(), 0xDD10233D.toInt())
-            else intArrayOf(0xC92C4B68.toInt(), 0xC31A304B.toInt(), 0xD0102038.toInt())
+            else intArrayOf(0xAA2C4B68.toInt(), 0xA31A304B.toInt(), 0xB0102038.toInt())
         ).apply {
-            cornerRadius = dp(23).toFloat()
+            cornerRadius = dp(19).toFloat()
             setStroke(dp(if (focused) 3 else 1), if (focused) 0xFF66E6FF.toInt() else 0x779CCFEA)
         }
 
