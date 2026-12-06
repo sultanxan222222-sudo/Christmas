@@ -407,6 +407,9 @@ class MainActivity : Activity() {
         tvDashboard = true
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
+        val screenWidth = resources.configuration.screenWidthDp.coerceAtLeast(600)
+        val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
+        val scale = screenHeight / 576f
         val frame = FrameLayout(this)
         rootFrame = frame
         wallpaperView = ImageView(this).apply {
@@ -424,7 +427,7 @@ class MainActivity : Activity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(16), dp(8))
+            setPadding((screenWidth * 0.013f).toInt(), dp(8), dp(12), dp(8))
             setBackgroundColor(Color.TRANSPARENT)
         }
         frame.addView(shell, FrameLayout.LayoutParams(-1, -1))
@@ -436,16 +439,16 @@ class MainActivity : Activity() {
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(0x77445A73, 0x66304460, 0x77202F49)
             ).apply {
-                cornerRadius = dp(28).toFloat()
+                cornerRadius = dp((screenHeight * 0.032f).toInt()).toFloat()
                 setStroke(dp(1), 0x88D9F1FF.toInt())
             }
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams(dp(72), dp(344)).apply {
-            rightMargin = dp(10)
+        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.07f).toInt(), (screenHeight * 0.60f).toInt()).apply {
+            rightMargin = (screenWidth * 0.013f).toInt()
         })
-        nav.translationY = -dp(27).toFloat()
+        nav.translationY = -(screenHeight * 0.0475f)
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -455,7 +458,7 @@ class MainActivity : Activity() {
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, (resources.configuration.screenHeightDp * 0.455f).toInt().coerceAtLeast(dp(150)), dp(6), dp(18))
+            setPadding(0, (screenHeight * 0.455f).toInt(), dp(6), dp(18))
             setBackgroundColor(Color.TRANSPARENT)
         }
         val scroller = ScrollView(this).apply {
@@ -472,19 +475,22 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Color.TRANSPARENT)
         }
-        tvClockText = label("20:45", 28f, white, true).apply {
-            setShadowLayer(dp(8).toFloat(), 0f, 0f, 0xFF45BFFF.toInt())
+        tvClockText = label("20:45", 28f * scale, white, true).apply {
+            setShadowLayer(dp((screenHeight * 0.014f).toInt()), 0f, 0f, 0xFF45BFFF.toInt())
         }
-        tvDateText = label("Сб, 6 дек.", 13f, 0xFFE8F4FF.toInt(), false).apply {
-            setPadding(dp(12), 0, 0, 0)
+        tvDateText = label("Сб, 6 дек.", 13f * scale, 0xFFE8F4FF.toInt(), false).apply {
+            setPadding((screenWidth * 0.008f).toInt(), 0, 0, 0)
         }
         timeHeader.addView(tvClockText)
         timeHeader.addView(View(this).apply { setBackgroundColor(0x88D8E9F8.toInt()) },
-            LinearLayout.LayoutParams(dp(1), dp(28)).apply { leftMargin = dp(12) })
+            LinearLayout.LayoutParams(dp(1), (screenHeight * 0.05f).toInt()).apply {
+                leftMargin = (screenWidth * 0.008f).toInt()
+                rightMargin = (screenWidth * 0.008f).toInt()
+            })
         timeHeader.addView(tvDateText)
-        frame.addView(timeHeader, FrameLayout.LayoutParams(-2, dp(48), Gravity.TOP or Gravity.START).apply {
-            leftMargin = dp(42)
-            topMargin = dp(13)
+        frame.addView(timeHeader, FrameLayout.LayoutParams(-2, (screenHeight * 0.06f).toInt(), Gravity.TOP or Gravity.START).apply {
+            leftMargin = (screenWidth * 0.042f).toInt()
+            topMargin = (screenHeight * 0.015f).toInt()
         })
 
         val quickActions = LinearLayout(this).apply {
@@ -492,24 +498,28 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         fun utilityIcon(glyph: String, description: String, action: () -> Unit): TextView =
-            label(glyph, 25f, white, true).apply {
+            label(glyph, 25f * scale, white, true).apply {
                 gravity = Gravity.CENTER
                 isFocusable = true
                 isClickable = true
                 contentDescription = description
-                background = tvUtilityBackground(false)
+                background = null
                 setOnClickListener { action() }
-                setOnFocusChangeListener { v, focused -> v.background = tvUtilityBackground(focused) }
+                setOnFocusChangeListener { v, focused ->
+                    v.background = if (focused) tvUtilityBackground(true) else null
+                }
             }
+        val utilitySize = (screenHeight * 0.055f).toInt()
+        val utilityGap = (screenWidth * 0.012f).toInt()
         wifiQuickButton = utilityIcon("•)))", "Управление Wi-Fi", ::toggleWifi)
-        quickActions.addView(wifiQuickButton, LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(12) })
+        quickActions.addView(wifiQuickButton, LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
         quickActions.addView(utilityIcon("⚙", "Системные настройки телевизора", ::openTvSettings),
-            LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(12) })
+            LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
         quickActions.addView(utilityIcon("⏻", "Вернуться к штатному экрану TCL", ::returnToStock),
-            LinearLayout.LayoutParams(dp(46), dp(46)))
-        frame.addView(quickActions, FrameLayout.LayoutParams(-2, dp(48), Gravity.TOP or Gravity.END).apply {
-            rightMargin = dp(28)
-            topMargin = dp(13)
+            LinearLayout.LayoutParams(utilitySize, utilitySize))
+        frame.addView(quickActions, FrameLayout.LayoutParams(-2, (screenHeight * 0.06f).toInt(), Gravity.TOP or Gravity.END).apply {
+            rightMargin = (screenWidth * 0.025f).toInt()
+            topMargin = (screenHeight * 0.015f).toInt()
         })
 
         snow = SnowView()
@@ -552,7 +562,7 @@ class MainActivity : Activity() {
     private fun tvCardBackground(focused: Boolean): GradientDrawable =
         GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            if (focused) intArrayOf(0xEE1B6D91.toInt(), 0xE817365A.toInt(), 0xEE10233D.toInt())
+            if (focused) intArrayOf(0xDD1B6D91.toInt(), 0xD817365A.toInt(), 0xDD10233D.toInt())
             else intArrayOf(0xC92C4B68.toInt(), 0xC31A304B.toInt(), 0xD0102038.toInt())
         ).apply {
             cornerRadius = dp(23).toFloat()
@@ -580,7 +590,7 @@ class MainActivity : Activity() {
                 background = tvSidebarBackground(active)
                 contentDescription = description
                 setPadding(dp(1), dp(2), dp(1), dp(2))
-                addView(label(glyph, 27f, if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
+                addView(label(glyph, 27f * (resources.configuration.screenHeightDp.coerceAtLeast(480) / 576f), if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                 }, LinearLayout.LayoutParams(-1, -1))
             }
@@ -607,7 +617,7 @@ class MainActivity : Activity() {
             setOnClickListener { showTvQuickSettings() }
             setOnFocusChangeListener { v, focused -> v.background = tvSidebarBackground(focused) }
         }
-        nav.addView(more, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(5) })
+        nav.addView(more, LinearLayout.LayoutParams(-1, (resources.configuration.screenHeightDp.coerceAtLeast(480) * 0.06f).toInt()).apply { topMargin = dp(5) })
 
         content.removeAllViews()
         if (selected != "Главная") {
@@ -657,8 +667,11 @@ class MainActivity : Activity() {
         content.removeAllViews()
         tvAppShelf?.let { rootFrame.removeView(it) }
         tvAppShelf = null
+        val screenWidth = resources.configuration.screenWidthDp.coerceAtLeast(600)
         val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
-        val cardHeight = (screenHeight * 0.225f).toInt().coerceIn(dp(112), dp(142))
+        val scale = screenHeight / 576f
+        val cardHeight = (screenHeight * 0.225f).toInt()
+        val cardWidth = (screenWidth * 0.123f).toInt()
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
@@ -684,15 +697,15 @@ class MainActivity : Activity() {
                 isClickable = true
                 elevation = dp(7).toFloat()
                 contentDescription = description
-                addView(label(glyph, 43f, 0xFFF3F8FF.toInt(), true).apply {
+                addView(label(glyph, 43f * scale, 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                 }, LinearLayout.LayoutParams(-1, 0, 1f))
-                addView(label(name, 13f, white, true).apply {
+                addView(label(name, 13f * scale, white, true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(-1, dp(25)))
+                }, LinearLayout.LayoutParams(-1, (screenHeight * 0.043f).toInt()))
             }
             card.setOnClickListener {
                 selected = when (name) {
@@ -709,8 +722,8 @@ class MainActivity : Activity() {
                     .translationZ(if (focused) dp(10).toFloat() else 0f)
                     .setDuration(150L).start()
             }
-            row.addView(card, LinearLayout.LayoutParams(dp(126), cardHeight).apply {
-                rightMargin = dp(8)
+            row.addView(card, LinearLayout.LayoutParams(cardWidth, cardHeight).apply {
+                rightMargin = (screenWidth * 0.008f).toInt()
                 bottomMargin = dp(7)
             })
         }
@@ -730,11 +743,11 @@ class MainActivity : Activity() {
             gravity = Gravity.BOTTOM
             setBackgroundColor(Color.TRANSPARENT)
         }
-        shelf.addView(label("Популярные приложения", 15f, white, true).apply {
-            setPadding(dp(2), 0, 0, dp(8))
-        }, LinearLayout.LayoutParams(-1, dp(24)))
+        shelf.addView(label("Популярные приложения", 15f * scale, white, true).apply {
+            setPadding(dp(2), 0, 0, (screenHeight * 0.012f).toInt())
+        }, LinearLayout.LayoutParams(-1, (screenHeight * 0.03f).toInt()))
         if (appList.isEmpty()) {
-            shelf.addView(label("Установленные приложения появятся здесь автоматически.", 12f, white))
+            shelf.addView(label("Установленные приложения появятся здесь автоматически.", 12f * scale, white))
         } else {
             val appRail = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -754,12 +767,13 @@ class MainActivity : Activity() {
                     elevation = dp(4).toFloat()
                     contentDescription = "Открыть " + appName + ". Удерживайте, чтобы управлять карточкой."
                     val icon = try { info.loadIcon(packageManager) } catch (_: Exception) { null }
+                    val iconSize = (screenHeight * 0.055f).toInt()
                     addView(ImageView(this@MainActivity).apply {
                         if (icon != null) setImageDrawable(icon)
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         contentDescription = appName
-                    }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(7) })
-                    addView(label(appName, 10.5f, white, true).apply {
+                    }, LinearLayout.LayoutParams(iconSize, iconSize).apply { rightMargin = dp(7) })
+                    addView(label(appName, 10.5f * scale, white, true).apply {
                         gravity = Gravity.CENTER_VERTICAL
                         maxLines = 2
                         minLines = 1
@@ -773,19 +787,19 @@ class MainActivity : Activity() {
                     v.animate().scaleX(if (focused) 1.045f else 1f).scaleY(if (focused) 1.045f else 1f)
                         .setDuration(130L).start()
                 }
-                appRow.addView(appCard, LinearLayout.LayoutParams(dp(132), dp(66)).apply {
-                    rightMargin = dp(8)
+                appRow.addView(appCard, LinearLayout.LayoutParams((screenWidth * 0.129f).toInt(), (screenHeight * 0.115f).toInt()).apply {
+                    rightMargin = (screenWidth * 0.008f).toInt()
                     bottomMargin = dp(5)
                 })
             }
             appRail.addView(appRow)
-            shelf.addView(appRail, LinearLayout.LayoutParams(-1, dp(70)))
+            shelf.addView(appRail, LinearLayout.LayoutParams(-1, (screenHeight * 0.115f).toInt()))
         }
         tvAppShelf = shelf
-        rootFrame.addView(shelf, FrameLayout.LayoutParams(-1, dp(100), Gravity.BOTTOM).apply {
-            leftMargin = dp(34)
-            rightMargin = dp(18)
-            bottomMargin = dp(27)
+        rootFrame.addView(shelf, FrameLayout.LayoutParams(-1, (screenHeight * 0.165f).toInt(), Gravity.BOTTOM).apply {
+            leftMargin = (screenWidth * 0.0325f).toInt()
+            rightMargin = (screenWidth * 0.012f).toInt()
+            bottomMargin = (screenHeight * 0.05f).toInt()
         })
         snow.bringToFront()
 
