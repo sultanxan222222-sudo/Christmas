@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private var iceClock: IceClockView? = null
     private var tvClockText: TextView? = null
     private var tvDateText: TextView? = null
+    private var tvAppShelf: LinearLayout? = null
     private val tvClockTicker = object : Runnable {
         override fun run() {
             val now = Date()
@@ -439,9 +440,10 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams(dp(68), dp(344)).apply {
+        shell.addView(nav, LinearLayout.LayoutParams(dp(72), dp(344)).apply {
             rightMargin = dp(10)
         })
+        nav.translationY = -dp(27).toFloat()
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -606,6 +608,10 @@ class MainActivity : Activity() {
         nav.addView(more, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(5) })
 
         content.removeAllViews()
+        if (selected != "Главная") {
+            tvAppShelf?.let { rootFrame.removeView(it) }
+            tvAppShelf = null
+        }
         when (selected) {
             "Главная" -> tvHome()
             "Настройки" -> settings()
@@ -647,13 +653,14 @@ class MainActivity : Activity() {
 
     private fun tvHome() {
         content.removeAllViews()
+        tvAppShelf?.let { rootFrame.removeView(it) }
+        tvAppShelf = null
         val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
         val cardHeight = (screenHeight * 0.225f).toInt().coerceIn(dp(112), dp(142))
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            isFillViewport = false
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val categories = listOf(
@@ -665,7 +672,7 @@ class MainActivity : Activity() {
             Triple("Фото", "▧", "Фото"),
             Triple("Приложения", "▦", "Приложения")
         )
-        categories.forEachIndexed { index, (name, glyph, description) ->
+        categories.forEach { (name, glyph, description) ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -700,18 +707,13 @@ class MainActivity : Activity() {
                     .translationZ(if (focused) dp(10).toFloat() else 0f)
                     .setDuration(150L).start()
             }
-            row.addView(card, LinearLayout.LayoutParams(dp(140), cardHeight).apply {
-                rightMargin = dp(9)
+            row.addView(card, LinearLayout.LayoutParams(dp(126), cardHeight).apply {
+                rightMargin = dp(8)
                 bottomMargin = dp(7)
             })
         }
         rail.addView(row)
         content.addView(rail, LinearLayout.LayoutParams(-1, cardHeight + dp(12)))
-
-        val appTitle = label("Популярные приложения", 15f, white, true).apply {
-            setPadding(dp(3), dp(27), 0, dp(10))
-        }
-        content.addView(appTitle)
 
         val allApps = installedApps()
         val popularTokens = listOf("youtube", "netflix", "prime", "disney", "megogo", "spotify", "apple tv")
@@ -721,8 +723,16 @@ class MainActivity : Activity() {
         }
         val pinned = pinnedApps()
         val appList = (pinned + popular + allApps).distinctBy { it.activityInfo.packageName }.take(7)
+        val shelf = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+            setBackgroundColor(Color.TRANSPARENT)
+        }
+        shelf.addView(label("Популярные приложения", 15f, white, true).apply {
+            setPadding(dp(2), 0, 0, dp(8))
+        }, LinearLayout.LayoutParams(-1, dp(24)))
         if (appList.isEmpty()) {
-            content.addView(label("Установленные приложения появятся здесь автоматически.", 12f, white))
+            shelf.addView(label("Установленные приложения появятся здесь автоматически.", 12f, white))
         } else {
             val appRail = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -736,7 +746,7 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     background = tvCardBackground(false)
-                    setPadding(dp(10), dp(7), dp(8), dp(7))
+                    setPadding(dp(9), dp(7), dp(7), dp(7))
                     isFocusable = true
                     isClickable = true
                     elevation = dp(4).toFloat()
@@ -746,7 +756,7 @@ class MainActivity : Activity() {
                         if (icon != null) setImageDrawable(icon)
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         contentDescription = appName
-                    }, LinearLayout.LayoutParams(dp(38), dp(38)).apply { rightMargin = dp(7) })
+                    }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(7) })
                     addView(label(appName, 10.5f, white, true).apply {
                         gravity = Gravity.CENTER_VERTICAL
                         maxLines = 2
@@ -761,14 +771,21 @@ class MainActivity : Activity() {
                     v.animate().scaleX(if (focused) 1.045f else 1f).scaleY(if (focused) 1.045f else 1f)
                         .setDuration(130L).start()
                 }
-                appRow.addView(appCard, LinearLayout.LayoutParams(dp(150), dp(62)).apply {
-                    rightMargin = dp(9)
-                    bottomMargin = dp(7)
+                appRow.addView(appCard, LinearLayout.LayoutParams(dp(132), dp(66)).apply {
+                    rightMargin = dp(8)
+                    bottomMargin = dp(5)
                 })
             }
             appRail.addView(appRow)
-            content.addView(appRail, LinearLayout.LayoutParams(-1, dp(72)))
+            shelf.addView(appRail, LinearLayout.LayoutParams(-1, dp(70)))
         }
+        tvAppShelf = shelf
+        rootFrame.addView(shelf, FrameLayout.LayoutParams(-1, dp(100), Gravity.BOTTOM).apply {
+            leftMargin = dp(34)
+            rightMargin = dp(18)
+            bottomMargin = dp(27)
+        })
+        snow.bringToFront()
 
         val pinnedSections = wallpaperPrefs.getStringSet("home_card_sections", emptySet()) ?: emptySet()
         if (pinnedSections.isNotEmpty()) {
@@ -782,7 +799,7 @@ class MainActivity : Activity() {
         }
         actionCard("＋  Управление карточками") { selected = "Карточки"; renderTv() }
         row.post {
-            if (row.childCount > 0 && currentFocus == null) row.getChildAt(0).requestFocus()
+            if (row.childCount > 0) row.getChildAt(0).requestFocus()
         }
     }
 
