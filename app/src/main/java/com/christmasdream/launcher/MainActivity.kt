@@ -662,6 +662,7 @@ class MainActivity : Activity() {
                 rightMargin = dp(13); bottomMargin = dp(8)
             })
         }
+        row.post { if (row.childCount > 0 && currentFocus == null) row.getChildAt(0).requestFocus() }
         rail.addView(row)
         content.addView(rail, LinearLayout.LayoutParams(-1, dp(169)))
         heading("ПОПУЛЯРНЫЕ ПРИЛОЖЕНИЯ")
@@ -1113,6 +1114,7 @@ class MainActivity : Activity() {
     private fun appSection(section: String) {
         val subtitle = when (section) {
             "Фильмы" -> "ОТКРОЙТЕ ПРИЛОЖЕНИЕ ДЛЯ ПРОСМОТРА ФИЛЬМОВ"
+            "Сериалы" -> "ПРИЛОЖЕНИЯ ДЛЯ СЕРИАЛОВ И СЕЗОНОВ"
             "ТВ" -> "ПРИЛОЖЕНИЯ ДЛЯ ТЕЛЕВИДЕНИЯ"
             "Игры" -> "ВАШИ ИГРЫ"
             else -> "ВСЕ УСТАНОВЛЕННЫЕ ПРИЛОЖЕНИЯ"
@@ -1130,6 +1132,7 @@ class MainActivity : Activity() {
             val name = app.loadLabel(packageManager).toString().lowercase(Locale.getDefault())
             when (section) {
                 "Фильмы" -> listOf("youtube", "netflix", "кино", "ivi", "окко", "кинопоиск", "премьер", "видео", "медиа").any { name.contains(it) }
+                "Сериалы" -> listOf("сериал", "series", "season", "netflix", "ivi", "окко", "кинопоиск", "премьер").any { name.contains(it) }
                 "ТВ" -> listOf("tv", "телев", "iptv", "эфир", "канал").any { name.contains(it) }
                 "Игры" -> try { packageManager.getApplicationInfo(app.activityInfo.packageName, 0).category == android.content.pm.ApplicationInfo.CATEGORY_GAME } catch (_: Exception) { false }
                 else -> true
