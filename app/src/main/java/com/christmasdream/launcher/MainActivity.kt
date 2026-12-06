@@ -121,8 +121,10 @@ class MainActivity : Activity() {
         newYearHandler.removeCallbacks(newYearCheck)
         newYearHandler.post(newYearCheck)
         if (wallpaperPrefs.getBoolean("jingle_music_enabled", true)) musicPlayer.start(wallpaperPrefs.getString("custom_music_uri", null))
-        newYearHandler.removeCallbacks(tvClockTicker)
-        tvClockTicker.run()
+        if (tvDashboard) {
+            newYearHandler.removeCallbacks(tvClockTicker)
+            tvClockTicker.run()
+        }
     }
 
     override fun onStart() {
@@ -1134,7 +1136,11 @@ class MainActivity : Activity() {
     private fun refreshWifiQuickButton() {
         val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val enabled = try { manager?.isWifiEnabled == true } catch (_: Exception) { false }
-        wifiQuickButton?.text = if (enabled) "•)))" else "×)))"
+        wifiQuickButton?.text = if (tvDashboard) {
+            if (enabled) "•)))" else "×)))"
+        } else {
+            if (enabled) "Wi-Fi\nВКЛ" else "Wi-Fi\nВЫКЛ"
+        }
         wifiQuickButton?.contentDescription = if (enabled) "Wi-Fi включён. Нажмите, чтобы выключить" else "Wi-Fi выключен. Нажмите, чтобы включить"
     }
 
