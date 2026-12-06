@@ -64,6 +64,17 @@ class MainActivity : Activity() {
     private var ttsReady = false
     private val musicPlayer by lazy { JingleMusicPlayer(applicationContext) }
     private var iceClock: IceClockView? = null
+    private var tvClockText: TextView? = null
+    private var tvDateText: TextView? = null
+    private val tvClockTicker = object : Runnable {
+        override fun run() {
+            val now = Date()
+            tvClockText?.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
+            val date = SimpleDateFormat("EEE, d MMM", Locale("ru")).format(now)
+            tvDateText?.text = date.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString() }
+            if (!isFinishing) newYearHandler.postDelayed(this, 30_000L)
+        }
+    }
     private var wifiQuickButton: TextView? = null
     private var wifiReceiverRegistered = false
     private val wifiStateReceiver = object : BroadcastReceiver() {
@@ -109,6 +120,8 @@ class MainActivity : Activity() {
         newYearHandler.removeCallbacks(newYearCheck)
         newYearHandler.post(newYearCheck)
         if (wallpaperPrefs.getBoolean("jingle_music_enabled", true)) musicPlayer.start(wallpaperPrefs.getString("custom_music_uri", null))
+        newYearHandler.removeCallbacks(tvClockTicker)
+        tvClockTicker.run()
     }
 
     override fun onStart() {
@@ -153,6 +166,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         newYearHandler.removeCallbacks(newYearCheck)
+        newYearHandler.removeCallbacks(tvClockTicker)
         musicPlayer.pause()
         super.onPause()
     }
@@ -402,11 +416,12 @@ class MainActivity : Activity() {
             } else setImageResource(R.drawable.christmas_background_tv)
         }
         frame.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
-        frame.addView(View(this).apply { setBackgroundColor(0x66030A18) }, FrameLayout.LayoutParams(-1, -1))
+        frame.addView(View(this).apply { setBackgroundColor(0x33030A18) }, FrameLayout.LayoutParams(-1, -1))
 
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(20), dp(14), dp(22), dp(14))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(8), dp(16), dp(8))
             setBackgroundColor(Color.TRANSPARENT)
         }
         frame.addView(shell, FrameLayout.LayoutParams(-1, -1))
@@ -416,14 +431,17 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xB91B2B43.toInt(), 0xA8132037.toInt(), 0xB90A172A.toInt())
+                intArrayOf(0x77445A73, 0x66304460, 0x77202F49)
             ).apply {
-                cornerRadius = dp(25).toFloat()
-                setStroke(dp(1), 0x66C7E9FF)
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), 0x88D9F1FF.toInt())
             }
-            setPadding(dp(7), dp(14), dp(7), dp(12))
+            setPadding(dp(5), dp(10), dp(5), dp(9))
+            elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams(dp(82), -1).apply { rightMargin = dp(20) })
+        shell.addView(nav, LinearLayout.LayoutParams(dp(68), dp(344)).apply {
+            rightMargin = dp(10)
+        })
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -431,72 +449,90 @@ class MainActivity : Activity() {
         }
         shell.addView(main, LinearLayout.LayoutParams(0, -1, 1f))
 
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), 0, dp(2), dp(12))
-        }
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        }
-        brand.addView(label("CHRISTMAS DREAM", 21f, white, true))
-        brand.addView(label("РОЖДЕСТВО НАЧИНАЕТСЯ ДОМА", 9f, 0xFFD8E9F8.toInt(), true))
-        header.addView(brand)
-        val date = SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(Date())
-        header.addView(label("❄  $date", 12f, white, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, 0, dp(12), 0)
-        })
-        iceClock = IceClockView(this, wallpaperPrefs.getInt("ice_clock_skin", 0))
-        header.addView(iceClock, LinearLayout.LayoutParams(dp(62), dp(62)).apply { leftMargin = dp(5) })
-
-        wifiQuickButton = label("Wi-Fi", 10f, white, true).apply {
-            gravity = Gravity.CENTER
-            isFocusable = true
-            isClickable = true
-            background = tvUtilityBackground(false)
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            setOnClickListener { toggleWifi() }
-        }
-        header.addView(wifiQuickButton, LinearLayout.LayoutParams(dp(66), dp(48)).apply { leftMargin = dp(9) })
-        val settingsButton = label("⚙", 22f, white, true).apply {
-            gravity = Gravity.CENTER
-            isFocusable = true
-            isClickable = true
-            contentDescription = "Системные настройки телевизора"
-            background = tvUtilityBackground(false)
-            setOnClickListener { openTvSettings() }
-        }
-        header.addView(settingsButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(8) })
-        val exitButton = label("⏻", 21f, white, true).apply {
-            gravity = Gravity.CENTER
-            isFocusable = true
-            isClickable = true
-            contentDescription = "Вернуться к штатному экрану TCL"
-            background = tvUtilityBackground(false)
-            setOnClickListener { returnToStock() }
-        }
-        header.addView(exitButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(8) })
-        main.addView(header)
-
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(7), dp(2), dp(20))
+            setPadding(0, (resources.configuration.screenHeightDp * 0.455f).toInt().coerceAtLeast(dp(150)), dp(6), dp(18))
+            setBackgroundColor(Color.TRANSPARENT)
         }
         val scroller = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
             addView(content)
         }
         main.addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val timeHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.TRANSPARENT)
+        }
+        tvClockText = label("20:45", 28f, white, true).apply {
+            setShadowLayer(dp(8).toFloat(), 0f, 0f, 0xFF45BFFF.toInt())
+        }
+        tvDateText = label("Сб, 6 дек.", 13f, 0xFFE8F4FF.toInt(), false).apply {
+            setPadding(dp(12), 0, 0, 0)
+        }
+        timeHeader.addView(tvClockText)
+        timeHeader.addView(View(this).apply { setBackgroundColor(0x88D8E9F8.toInt()) },
+            LinearLayout.LayoutParams(dp(1), dp(28)).apply { leftMargin = dp(12) })
+        timeHeader.addView(tvDateText)
+        frame.addView(timeHeader, FrameLayout.LayoutParams(-2, dp(48), Gravity.TOP or Gravity.START).apply {
+            leftMargin = dp(42)
+            topMargin = dp(13)
+        })
+
+        val quickActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        fun utilityIcon(glyph: String, description: String, action: () -> Unit): TextView =
+            label(glyph, 25f, white, true).apply {
+                gravity = Gravity.CENTER
+                isFocusable = true
+                isClickable = true
+                contentDescription = description
+                background = tvUtilityBackground(false)
+                setOnClickListener { action() }
+                setOnFocusChangeListener { v, focused -> v.background = tvUtilityBackground(focused) }
+            }
+        wifiQuickButton = utilityIcon("•)))", "Управление Wi-Fi", ::toggleWifi)
+        quickActions.addView(wifiQuickButton, LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(12) })
+        quickActions.addView(utilityIcon("⚙", "Системные настройки телевизора", ::openTvSettings),
+            LinearLayout.LayoutParams(dp(46), dp(46)).apply { rightMargin = dp(12) })
+        quickActions.addView(utilityIcon("⏻", "Вернуться к штатному экрану TCL", ::returnToStock),
+            LinearLayout.LayoutParams(dp(46), dp(46)))
+        frame.addView(quickActions, FrameLayout.LayoutParams(-2, dp(48), Gravity.TOP or Gravity.END).apply {
+            rightMargin = dp(28)
+            topMargin = dp(13)
+        })
 
         snow = SnowView()
         frame.addView(snow, FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
         refreshWifiQuickButton()
+        applyTvClockSkin()
         renderTv()
+    }
+
+    private fun applyTvClockSkin() {
+        val skin = wallpaperPrefs.getInt("ice_clock_skin", 0)
+        val colors = intArrayOf(
+            0xFFFFFFFF.toInt(),
+            0xFFE5F4FF.toInt(),
+            0xFFFFE0A6.toInt(),
+            0xFFB8F4FF.toInt()
+        )
+        val glow = intArrayOf(
+            0xFF42CFFF.toInt(),
+            0xFFB7E8FF.toInt(),
+            0xFFFFB94D.toInt(),
+            0xFF65E8FF.toInt()
+        )
+        tvClockText?.setTextColor(colors[skin.coerceIn(0, colors.lastIndex)])
+        tvClockText?.setShadowLayer(dp(9).toFloat(), 0f, 0f, glow[skin.coerceIn(0, glow.lastIndex)])
+        tvDateText?.setTextColor(colors[skin.coerceIn(0, colors.lastIndex)])
     }
 
     private fun tvUtilityBackground(focused: Boolean): GradientDrawable =
@@ -523,11 +559,10 @@ class MainActivity : Activity() {
         nav.removeAllViews()
         val menu = listOf(
             Triple("Главная", "⌂", "Главная"),
-            Triple("ТВ", "▣", "ТВ"),
-            Triple("Фильмы", "▶", "Фильмы"),
+            Triple("ТВ", "▣", "Телевидение"),
+            Triple("Фильмы", "▤", "Фильмы"),
             Triple("Игры", "♟", "Игры"),
             Triple("Музыка", "♫", "Музыка"),
-            Triple("Галерея", "▧", "Фото"),
             Triple("Приложения", "▦", "Приложения"),
             Triple("Настройки", "⚙", "Настройки")
         )
@@ -540,14 +575,10 @@ class MainActivity : Activity() {
                 isClickable = true
                 background = tvSidebarBackground(active)
                 contentDescription = description
-                setPadding(dp(2), dp(7), dp(2), dp(7))
-                addView(label(glyph, 22f, if (active) 0xFF73E5FF.toInt() else 0xFFEAF6FF.toInt(), true).apply {
+                setPadding(dp(1), dp(2), dp(1), dp(2))
+                addView(label(glyph, 27f, if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
-                })
-                addView(label(description, 8f, if (active) 0xFF8BEAFF.toInt() else 0xFFD9E7F4.toInt(), true).apply {
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                })
+                }, LinearLayout.LayoutParams(-1, -1))
             }
             item.setOnClickListener {
                 if (target == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
@@ -555,13 +586,15 @@ class MainActivity : Activity() {
             }
             item.setOnFocusChangeListener { v, focused ->
                 v.background = tvSidebarBackground(active || focused)
-                v.animate().scaleX(if (focused) 1.06f else 1f).scaleY(if (focused) 1.06f else 1f).setDuration(120L).start()
+                v.animate().scaleX(if (focused) 1.09f else 1f).scaleY(if (focused) 1.09f else 1f)
+                    .setDuration(130L).start()
             }
             nav.addView(item, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-                topMargin = dp(3); bottomMargin = dp(3)
+                topMargin = dp(2)
+                bottomMargin = dp(2)
             })
         }
-        val more = label("⋮", 28f, 0xFFEAF6FF.toInt(), true).apply {
+        val more = label("⋮", 25f, 0xFFF3F8FF.toInt(), true).apply {
             gravity = Gravity.CENTER
             isFocusable = true
             isClickable = true
@@ -570,7 +603,7 @@ class MainActivity : Activity() {
             setOnClickListener { showTvQuickSettings() }
             setOnFocusChangeListener { v, focused -> v.background = tvSidebarBackground(focused) }
         }
-        nav.addView(more, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
+        nav.addView(more, LinearLayout.LayoutParams(-1, dp(34)).apply { topMargin = dp(5) })
 
         content.removeAllViews()
         when (selected) {
@@ -613,36 +646,44 @@ class MainActivity : Activity() {
     }
 
     private fun tvHome() {
-        heading("ВЫБЕРИТЕ РАЗДЕЛ")
-        val categories = listOf(
-            Triple("ТВ", "▣", "Телевидение и эфир"),
-            Triple("Фильмы", "▶", "Кино и премьеры"),
-            Triple("Сериалы", "▤", "Сериалы и сезоны"),
-            Triple("Игры", "♟", "Игры на большом экране"),
-            Triple("Музыка", "♫", "Музыка и аудио"),
-            Triple("Фото", "▧", "Фотографии и галерея"),
-            Triple("Приложения", "▦", "Все приложения")
-        )
+        content.removeAllViews()
+        val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
+        val cardHeight = (screenHeight * 0.225f).toInt().coerceIn(dp(112), dp(142))
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
             overScrollMode = View.OVER_SCROLL_NEVER
+            isFillViewport = false
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        categories.forEach { (name, glyph, subtitle) ->
+        val categories = listOf(
+            Triple("ТВ", "▣", "Телевидение"),
+            Triple("Фильмы", "◉", "Кино"),
+            Triple("Сериалы", "▶", "Сериалы"),
+            Triple("Игры", "♟", "Игры"),
+            Triple("Музыка", "♫", "Музыка"),
+            Triple("Фото", "▧", "Фото"),
+            Triple("Приложения", "▦", "Приложения")
+        )
+        categories.forEachIndexed { index, (name, glyph, description) ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
+                gravity = Gravity.CENTER
                 background = tvCardBackground(false)
-                setPadding(dp(19), dp(13), dp(14), dp(12))
+                setPadding(dp(9), dp(9), dp(9), dp(8))
                 isFocusable = true
                 isClickable = true
-                elevation = dp(5).toFloat()
-                addView(label(glyph, 38f, 0xFFEAF8FF.toInt(), true))
-                addView(label(name.uppercase(Locale.getDefault()), 14f, white, true).apply {
-                    setPadding(0, dp(6), 0, dp(3))
-                })
-                addView(label(subtitle, 10f, 0xFFD1E2F0.toInt()).apply { maxLines = 1 })
+                elevation = dp(7).toFloat()
+                contentDescription = description
+                addView(label(glyph, 43f, 0xFFF3F8FF.toInt(), true).apply {
+                    gravity = Gravity.CENTER
+                }, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(label(name, 13f, white, true).apply {
+                    gravity = Gravity.CENTER
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(-1, dp(25)))
             }
             card.setOnClickListener {
                 selected = when (name) {
@@ -655,17 +696,23 @@ class MainActivity : Activity() {
             }
             card.setOnFocusChangeListener { v, focused ->
                 v.background = tvCardBackground(focused)
-                v.animate().scaleX(if (focused) 1.045f else 1f).scaleY(if (focused) 1.045f else 1f)
-                    .translationZ(if (focused) dp(8).toFloat() else 0f).setDuration(130L).start()
+                v.animate().scaleX(if (focused) 1.055f else 1f).scaleY(if (focused) 1.055f else 1f)
+                    .translationZ(if (focused) dp(10).toFloat() else 0f)
+                    .setDuration(150L).start()
             }
-            row.addView(card, LinearLayout.LayoutParams(dp(188), dp(151)).apply {
-                rightMargin = dp(13); bottomMargin = dp(8)
+            row.addView(card, LinearLayout.LayoutParams(dp(140), cardHeight).apply {
+                rightMargin = dp(9)
+                bottomMargin = dp(7)
             })
         }
-        row.post { if (row.childCount > 0 && currentFocus == null) row.getChildAt(0).requestFocus() }
         rail.addView(row)
-        content.addView(rail, LinearLayout.LayoutParams(-1, dp(169)))
-        heading("ПОПУЛЯРНЫЕ ПРИЛОЖЕНИЯ")
+        content.addView(rail, LinearLayout.LayoutParams(-1, cardHeight + dp(12)))
+
+        val appTitle = label("Популярные приложения", 15f, white, true).apply {
+            setPadding(dp(3), dp(27), 0, dp(10))
+        }
+        content.addView(appTitle)
+
         val allApps = installedApps()
         val popularTokens = listOf("youtube", "netflix", "prime", "disney", "megogo", "spotify", "apple tv")
         val popular = allApps.filter { app ->
@@ -673,9 +720,9 @@ class MainActivity : Activity() {
             popularTokens.any { n.contains(it) }
         }
         val pinned = pinnedApps()
-        val appList = (pinned + popular + allApps).distinctBy { it.activityInfo.packageName }.take(12)
+        val appList = (pinned + popular + allApps).distinctBy { it.activityInfo.packageName }.take(7)
         if (appList.isEmpty()) {
-            content.addView(label("Установленные приложения появятся здесь автоматически.", 12f, ivory))
+            content.addView(label("Установленные приложения появятся здесь автоматически.", 12f, white))
         } else {
             val appRail = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -686,47 +733,56 @@ class MainActivity : Activity() {
             appList.forEach { info ->
                 val appName = info.loadLabel(packageManager).toString()
                 val appCard = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     background = tvCardBackground(false)
-                    setPadding(dp(10), dp(10), dp(10), dp(8))
+                    setPadding(dp(10), dp(7), dp(8), dp(7))
                     isFocusable = true
                     isClickable = true
+                    elevation = dp(4).toFloat()
+                    contentDescription = "Открыть " + appName + ". Удерживайте, чтобы управлять карточкой."
                     val icon = try { info.loadIcon(packageManager) } catch (_: Exception) { null }
                     addView(ImageView(this@MainActivity).apply {
                         if (icon != null) setImageDrawable(icon)
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         contentDescription = appName
-                    }, LinearLayout.LayoutParams(dp(54), dp(54)).apply { bottomMargin = dp(8) })
-                    addView(label(appName, 11f, white, true).apply {
-                        gravity = Gravity.CENTER
-                        textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    }, LinearLayout.LayoutParams(dp(38), dp(38)).apply { rightMargin = dp(7) })
+                    addView(label(appName, 10.5f, white, true).apply {
+                        gravity = Gravity.CENTER_VERTICAL
                         maxLines = 2
-                        minLines = 2
-                    }, LinearLayout.LayoutParams(-1, -2))
+                        minLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(0, -2, 1f))
                 }
                 appCard.setOnClickListener { launch(info.activityInfo.packageName) }
                 appCard.setOnLongClickListener { showAppCardMenu(info, false); true }
                 appCard.setOnFocusChangeListener { v, focused ->
                     v.background = tvCardBackground(focused)
-                    v.animate().scaleX(if (focused) 1.05f else 1f).scaleY(if (focused) 1.05f else 1f)
+                    v.animate().scaleX(if (focused) 1.045f else 1f).scaleY(if (focused) 1.045f else 1f)
                         .setDuration(130L).start()
                 }
-                appRow.addView(appCard, LinearLayout.LayoutParams(dp(124), dp(116)).apply {
-                    rightMargin = dp(10); bottomMargin = dp(7)
+                appRow.addView(appCard, LinearLayout.LayoutParams(dp(150), dp(62)).apply {
+                    rightMargin = dp(9)
+                    bottomMargin = dp(7)
                 })
             }
             appRail.addView(appRow)
-            content.addView(appRail, LinearLayout.LayoutParams(-1, dp(132)))
+            content.addView(appRail, LinearLayout.LayoutParams(-1, dp(72)))
         }
-        heading("МОИ КАРТОЧКИ")
-        actionCard("＋  Управление карточками") { selected = "Карточки"; renderTv() }
+
         val pinnedSections = wallpaperPrefs.getStringSet("home_card_sections", emptySet()) ?: emptySet()
-        pinnedSections.sorted().forEach { section ->
-            actionCard("✦  $section", action = {
-                if (section == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
-                else { selected = section; renderTv() }
-            }, longAction = { removeHomeSection(section) })
+        if (pinnedSections.isNotEmpty()) {
+            heading("МОИ РАЗДЕЛЫ")
+            pinnedSections.sorted().forEach { section ->
+                actionCard("✦  " + section, action = {
+                    if (section == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
+                    else { selected = section; renderTv() }
+                }, longAction = { removeHomeSection(section) })
+            }
+        }
+        actionCard("＋  Управление карточками") { selected = "Карточки"; renderTv() }
+        row.post {
+            if (row.childCount > 0 && currentFocus == null) row.getChildAt(0).requestFocus()
         }
     }
 
@@ -1061,7 +1117,7 @@ class MainActivity : Activity() {
     private fun refreshWifiQuickButton() {
         val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val enabled = try { manager?.isWifiEnabled == true } catch (_: Exception) { false }
-        wifiQuickButton?.text = if (enabled) "Wi-Fi\nВКЛ" else "Wi-Fi\nВЫКЛ"
+        wifiQuickButton?.text = if (enabled) "•)))" else "×)))"
         wifiQuickButton?.contentDescription = if (enabled) "Wi-Fi включён. Нажмите, чтобы выключить" else "Wi-Fi выключен. Нажмите, чтобы включить"
     }
 
@@ -1094,6 +1150,7 @@ class MainActivity : Activity() {
             wallpaperPrefs.edit().putInt("ice_clock_skin", which).apply()
             iceClock?.skin = which
             iceClock?.invalidate()
+            applyTvClockSkin()
             dialog.dismiss()
         }.setNegativeButton("Отмена", null).show()
     }
