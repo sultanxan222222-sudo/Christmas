@@ -76,7 +76,7 @@ class MainActivity : Activity() {
             if (!isFinishing) newYearHandler.postDelayed(this, 30_000L)
         }
     }
-    private var wifiQuickButton: TextView? = null
+    private var wifiQuickButton: ImageView? = null
     private var wifiReceiverRegistered = false
     private val wifiStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) { refreshWifiQuickButton() }
@@ -516,7 +516,7 @@ class MainActivity : Activity() {
             }
         val utilitySize = (screenHeight * 0.055f).toInt()
         val utilityGap = (screenWidth * 0.012f).toInt()
-        wifiQuickButton = utilityIcon(R.drawable.ic_wifi, "Управление Wi-Fi", ::toggleWifi) as TextView
+        wifiQuickButton = utilityIcon(R.drawable.ic_wifi, "Управление Wi-Fi", ::toggleWifi)
         quickActions.addView(wifiQuickButton, LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
         quickActions.addView(utilityIcon(R.drawable.ic_settings, "Системные настройки телевизора", ::openTvSettings),
             LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
@@ -1190,11 +1190,9 @@ class MainActivity : Activity() {
     private fun refreshWifiQuickButton() {
         val manager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val enabled = try { manager?.isWifiEnabled == true } catch (_: Exception) { false }
-        wifiQuickButton?.text = if (tvDashboard) {
-            if (enabled) "•)))" else "×)))"
-        } else {
-            if (enabled) "Wi-Fi\nВКЛ" else "Wi-Fi\nВЫКЛ"
-        }
+        wifiQuickButton?.imageTintList = android.content.res.ColorStateList.valueOf(
+            if (enabled) 0xFFFFFFFF.toInt() else 0xFF9BAFC2.toInt()
+        )
         wifiQuickButton?.contentDescription = if (enabled) "Wi-Fi включён. Нажмите, чтобы выключить" else "Wi-Fi выключен. Нажмите, чтобы включить"
     }
 
