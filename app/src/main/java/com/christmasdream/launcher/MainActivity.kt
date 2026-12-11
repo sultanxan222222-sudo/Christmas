@@ -497,9 +497,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        fun utilityIcon(glyph: String, description: String, action: () -> Unit): TextView =
-            label(glyph, 25f * scale, white, true).apply {
-                gravity = Gravity.CENTER
+        fun utilityIcon(iconRes: Int, description: String, action: () -> Unit): ImageView =
+            ImageView(this).apply {
+                setImageResource(iconRes)
+                imageTintList = android.content.res.ColorStateList.valueOf(white)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(9), dp(9), dp(9), dp(9))
                 isFocusable = true
                 isClickable = true
                 contentDescription = description
@@ -507,15 +510,17 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
                 setOnFocusChangeListener { v, focused ->
                     v.background = if (focused) tvUtilityBackground(true) else null
+                    v.animate().scaleX(if (focused) 1.08f else 1f)
+                        .scaleY(if (focused) 1.08f else 1f).setDuration(130L).start()
                 }
             }
         val utilitySize = (screenHeight * 0.055f).toInt()
         val utilityGap = (screenWidth * 0.012f).toInt()
-        wifiQuickButton = utilityIcon("•)))", "Управление Wi-Fi", ::toggleWifi)
+        wifiQuickButton = utilityIcon(R.drawable.ic_wifi, "Управление Wi-Fi", ::toggleWifi) as TextView
         quickActions.addView(wifiQuickButton, LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
-        quickActions.addView(utilityIcon("⚙", "Системные настройки телевизора", ::openTvSettings),
+        quickActions.addView(utilityIcon(R.drawable.ic_settings, "Системные настройки телевизора", ::openTvSettings),
             LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
-        quickActions.addView(utilityIcon("⏻", "Вернуться к штатному экрану TCL", ::returnToStock),
+        quickActions.addView(utilityIcon(R.drawable.ic_power, "Вернуться к штатному экрану TCL", ::returnToStock),
             LinearLayout.LayoutParams(utilitySize, utilitySize))
         frame.addView(quickActions, FrameLayout.LayoutParams(-2, (screenHeight * 0.06f).toInt(), Gravity.TOP or Gravity.END).apply {
             rightMargin = (screenWidth * 0.025f).toInt()
