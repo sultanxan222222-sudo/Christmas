@@ -564,15 +564,12 @@ class MainActivity : Activity() {
             setStroke(dp(if (focused) 2 else 1), if (focused) 0xFF62DFFF.toInt() else 0x668ED7F5)
         }
 
-    private fun tvCardBackground(focused: Boolean): GradientDrawable =
-        GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            if (focused) intArrayOf(0xDD1B6D91.toInt(), 0xD817365A.toInt(), 0xDD10233D.toInt())
-            else intArrayOf(0xAA2C4B68.toInt(), 0xA31A304B.toInt(), 0xB0102038.toInt())
-        ).apply {
-            cornerRadius = dp(19).toFloat()
-            setStroke(dp(if (focused) 3 else 1), if (focused) 0xFF66E6FF.toInt() else 0x779CCFEA)
-        }
+    private fun tvCardBackground(focused: Boolean): android.graphics.drawable.Drawable {
+        val glass = resources.getDrawable(R.drawable.tile_ice_bg, theme)
+        if (!focused) return glass
+        val glow = resources.getDrawable(R.drawable.tile_focus_border, theme)
+        return android.graphics.drawable.LayerDrawable(arrayOf(glass, glow))
+    }
 
     private fun renderTv() {
         nav.removeAllViews()
