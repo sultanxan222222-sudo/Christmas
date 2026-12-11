@@ -73,7 +73,7 @@ class JingleMusicPlayer(context: Context) {
             var current = player
             if (current == null) {
                 current = if (customUri.isNullOrBlank()) {
-                    MediaPlayer.create(appContext, R.raw.jingle_bells) ?: return
+                    return
                 } else {
                     MediaPlayer().apply {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
