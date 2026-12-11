@@ -340,14 +340,15 @@ class MainActivity : Activity() {
         header.addView(label("❄  $date  ❄", 13f, white, true))
         iceClock = IceClockView(this, wallpaperPrefs.getInt("ice_clock_skin", 0))
         header.addView(iceClock, LinearLayout.LayoutParams(dp(66), dp(66)).apply { leftMargin = dp(8) })
-        wifiQuickButton = label("Wi-Fi\n…", 9f, white, true).apply {
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
+        wifiQuickButton = ImageView(this).apply {
+            setImageResource(R.drawable.ic_wifi)
+            imageTintList = android.content.res.ColorStateList.valueOf(white)
+            scaleType = ImageView.ScaleType.FIT_CENTER
             isFocusable = true
             isClickable = true
             contentDescription = "Управление Wi-Fi: включить или выключить"
             background = shape(0xAA315A50.toInt(), 26, gold)
-            setPadding(dp(3), dp(3), dp(3), dp(3))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { toggleWifi() }
         }
         header.addView(wifiQuickButton, LinearLayout.LayoutParams(dp(54), dp(54)).apply { leftMargin = dp(7) })
