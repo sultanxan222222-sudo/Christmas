@@ -2,6 +2,8 @@ package com.christmasdream.launcher
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -19,6 +21,8 @@ class MainActivity : Activity() {
     private val categories = listOf("ТВ", "Фильмы", "Сериалы", "Игры", "Музыка", "Фото", "Приложения")
     private val symbols = listOf("▣", "▤", "▣", "♟", "♫", "▧", "▦")
     private lateinit var clock: TextView
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private val clockTick = object : Runnable { override fun run() { if (::clock.isInitialized) updateClock(); clockHandler.postDelayed(this, 30_000) } }
     private val white = Color.WHITE
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(color: Int, stroke: Int = 0x88FFFFFF.toInt(), radius: Int = 22): GradientDrawable =
@@ -67,7 +71,7 @@ class MainActivity : Activity() {
         val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(26),dp(18),dp(28),dp(18))}
         root.addView(content,FrameLayout.LayoutParams(-1,-1))
         val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
-        clock=text("",20f,white,true).apply{gravity=Gravity.CENTER_VERTICAL;updateClock()}
+        clock=text("",20f,white,true).apply{gravity=Gravity.CENTER_VERTICAL}
         header.addView(clock,LinearLayout.LayoutParams(0,dp(48),1f))
         listOf("◉" to "Wi-Fi","⚙" to "Настройки","⏻" to "Питание").forEach { (glyph,label) ->
             val b=text(glyph,27f).apply{contentDescription=label;background=panel(0x995B7892.toInt());setPadding(dp(15),dp(5),dp(15),dp(5));setOnClickListener{if(label=="Настройки") startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) else if(label=="Питание") Toast.makeText(this@MainActivity,"Используйте меню питания телевизора",Toast.LENGTH_SHORT).show() else Toast.makeText(this@MainActivity,"Управление Wi-Fi доступно в настройках TCL",Toast.LENGTH_SHORT).show()}}
@@ -104,8 +108,12 @@ class MainActivity : Activity() {
         content.addView(apps,LinearLayout.LayoutParams(-1,dp(92)))
         loadApps(appRow)
         setContentView(root)
+        updateClock()
+        clockHandler.removeCallbacks(clockTick)
+        clockHandler.post(clockTick)
         dock.getChildAt(0).requestFocus()
     }
+    override fun onDestroy() { clockHandler.removeCallbacks(clockTick); super.onDestroy() }
     private fun updateClock(){clock.text=SimpleDateFormat("HH:mm  |  EEE, d MMM",Locale("ru")).format(Date()).replaceFirstChar{it.uppercase(Locale("ru"))}}
     private fun loadApps(row: LinearLayout) {
         val pm=packageManager
