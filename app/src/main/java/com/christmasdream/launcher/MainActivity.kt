@@ -577,7 +577,6 @@ class MainActivity : Activity() {
             Triple("Главная", "⌂", "Главная"),
             Triple("ТВ", "▣", "Телевидение"),
             Triple("Фильмы", "▤", "Фильмы"),
-            Triple("Сериалы", "▶", "Сериалы"),
             Triple("Игры", "♟", "Игры"),
             Triple("Музыка", "♫", "Музыка"),
             Triple("Все приложения", "▦", "Все установленные приложения"),
@@ -702,7 +701,7 @@ class MainActivity : Activity() {
         val screenWidth = resources.configuration.screenWidthDp.coerceAtLeast(600)
         val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
         val scale = screenHeight / 576f
-        val cardHeight = dp(132)
+        val cardHeight = dp(112)
         val cardWidth = dp(126)
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -735,7 +734,7 @@ class MainActivity : Activity() {
                     imageTintList = android.content.res.ColorStateList.valueOf(0xFFF7FBFF.toInt())
                     contentDescription = description
                 }, LinearLayout.LayoutParams(dp(62), 0, 1f))
-                addView(label(name, 13f * scale, white, true).apply {
+                addView(label(name, 16f * scale, white, true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 1
