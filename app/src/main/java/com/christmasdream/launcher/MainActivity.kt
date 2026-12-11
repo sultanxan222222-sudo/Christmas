@@ -591,9 +591,14 @@ class MainActivity : Activity() {
                 background = tvSidebarBackground(active)
                 contentDescription = description
                 setPadding(dp(1), dp(2), dp(1), dp(2))
-                addView(label(glyph, 27f * (resources.configuration.screenHeightDp.coerceAtLeast(480) / 576f), if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
-                    gravity = Gravity.CENTER
-                }, LinearLayout.LayoutParams(-1, -1))
+                addView(ImageView(this@MainActivity).apply {
+                    setImageResource(tvSidebarIcon(target))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    imageTintList = android.content.res.ColorStateList.valueOf(
+                        if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
+                    )
+                    contentDescription = description
+                }, LinearLayout.LayoutParams(dp(34), dp(34)))
             }
             item.setOnClickListener {
                 if (target == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
@@ -635,6 +640,29 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun tvSidebarIcon(target: String): Int = when (target) {
+        "Главная" -> R.drawable.ic_home
+        "ТВ" -> R.drawable.ic_tv
+        "Фильмы" -> R.drawable.ic_movies
+        "Сериалы" -> R.drawable.ic_series
+        "Игры" -> R.drawable.ic_games
+        "Музыка" -> R.drawable.ic_music
+        "Все приложения" -> R.drawable.ic_apps
+        "Настройки" -> R.drawable.ic_settings
+        else -> R.drawable.ic_apps
+    }
+
+    private fun tvCategoryIcon(target: String): Int = when (target) {
+        "ТВ" -> R.drawable.ic_tv
+        "Фильмы" -> R.drawable.ic_movies
+        "Сериалы" -> R.drawable.ic_series
+        "Игры" -> R.drawable.ic_games
+        "Музыка" -> R.drawable.ic_music
+        "Фото" -> R.drawable.ic_photo
+        else -> R.drawable.ic_apps
+    }
+
     private fun tvSidebarBackground(active: Boolean): GradientDrawable =
         GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
@@ -672,8 +700,8 @@ class MainActivity : Activity() {
         val screenWidth = resources.configuration.screenWidthDp.coerceAtLeast(600)
         val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
         val scale = screenHeight / 576f
-        val cardHeight = dp(150)
-        val cardWidth = dp(150)
+        val cardHeight = dp(132)
+        val cardWidth = dp(126)
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
@@ -699,9 +727,12 @@ class MainActivity : Activity() {
                 isClickable = true
                 elevation = dp(7).toFloat()
                 contentDescription = description
-                addView(label(glyph, 43f * scale, 0xFFF3F8FF.toInt(), true).apply {
-                    gravity = Gravity.CENTER
-                }, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(ImageView(this@MainActivity).apply {
+                    setImageResource(tvCategoryIcon(name))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    imageTintList = android.content.res.ColorStateList.valueOf(0xFFF7FBFF.toInt())
+                    contentDescription = description
+                }, LinearLayout.LayoutParams(dp(62), 0, 1f))
                 addView(label(name, 13f * scale, white, true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
@@ -725,8 +756,8 @@ class MainActivity : Activity() {
                     .setDuration(150L).start()
             }
             if (row.childCount == 0 && nav.childCount > 0) card.nextFocusLeftId = nav.getChildAt(0).id
-            row.addView(card, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
-                rightMargin = dp(12)
+            row.addView(card, LinearLayout.LayoutParams(cardWidth, cardHeight).apply {
+                rightMargin = dp(10)
                 bottomMargin = dp(7)
             })
         }
@@ -791,13 +822,13 @@ class MainActivity : Activity() {
                         .setDuration(130L).start()
                 }
                 if (appRow.childCount == 0 && nav.childCount > 0) appCard.nextFocusLeftId = nav.getChildAt(0).id
-                appRow.addView(appCard, LinearLayout.LayoutParams(dp(150), dp(85)).apply {
-                    rightMargin = dp(12)
+                appRow.addView(appCard, LinearLayout.LayoutParams(dp(126), dp(68)).apply {
+                    rightMargin = dp(10)
                     bottomMargin = dp(5)
                 })
             }
             appRail.addView(appRow)
-            shelf.addView(appRail, LinearLayout.LayoutParams(-1, (screenHeight * 0.115f).toInt()))
+            shelf.addView(appRail, LinearLayout.LayoutParams(-1, (screenHeight * 0.105f).toInt()))
         }
         tvAppShelf = shelf
         rootFrame.addView(shelf, FrameLayout.LayoutParams(-1, (screenHeight * 0.165f).toInt(), Gravity.BOTTOM).apply {
