@@ -247,7 +247,7 @@ class MainActivity : Activity() {
                     (kotlin.math.sin(2.0 * Math.PI * 1180.0 * t) +
                         0.22 * kotlin.math.sin(2.0 * Math.PI * 1770.0 * t)) * envelope
                 }
-                (sample * if (glass) 0.28 else 0.12 * Short.MAX_VALUE).toInt().toShort()
+                (sample * (if (glass) 0.28 else 0.12) * Short.MAX_VALUE).toInt().toShort()
             }
             val track = AudioTrack(
                 AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
