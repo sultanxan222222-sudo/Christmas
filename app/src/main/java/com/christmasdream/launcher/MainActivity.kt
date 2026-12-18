@@ -704,15 +704,20 @@ class MainActivity : Activity() {
         val options = arrayOf(
             "Сменить фоновое изображение",
             "Фоновая музыка: " + if (musicEnabled) "ВКЛ" else "ВЫКЛ",
-            "Выбрать дизайн ледяных часов"
+            "Выбрать дизайн ледяных часов",
+            "Управление карточками"
         )
         AlertDialog.Builder(this)
-            .setTitle("Быстрые настройки")
+            .setTitle("Дополнительное меню")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> chooseWallpaper()
                     1 -> toggleMusic()
                     2 -> chooseClockSkin()
+                    3 -> {
+                        selected = "Карточки"
+                        renderTv()
+                    }
                 }
             }
             .setNegativeButton("Закрыть", null)
@@ -875,7 +880,6 @@ class MainActivity : Activity() {
                 }, longAction = { removeHomeSection(section) })
             }
         }
-        actionCard("＋  Управление карточками") { selected = "Карточки"; renderTv() }
         row.post {
             if (row.childCount > 0) row.getChildAt(0).requestFocus()
         }
