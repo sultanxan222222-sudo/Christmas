@@ -446,9 +446,10 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams(dp((screenWidth * 0.145f).toInt()), dp((screenHeight * 0.84f).toInt())).apply {
-            rightMargin = dp((screenWidth * 0.018f).toInt())
+        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.70f).toInt()).apply {
+            rightMargin = (screenWidth * 0.013f).toInt()
         })
+        nav.translationY = -(screenHeight * 0.0475f)
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -458,7 +459,7 @@ class MainActivity : Activity() {
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp((screenHeight * 0.355f).toInt()), dp(6), dp(18))
+            setPadding(0, (screenHeight * 0.455f).toInt(), dp(6), dp(18))
             setBackgroundColor(Color.TRANSPARENT)
         }
         val scroller = ScrollView(this).apply {
@@ -580,13 +581,8 @@ class MainActivity : Activity() {
     private fun tvCardBackground(focused: Boolean): android.graphics.drawable.Drawable {
         val glass = resources.getDrawable(R.drawable.tile_ice_bg, theme)
         if (!focused) return glass
-        val goldRim = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(22).toFloat()
-            setColor(Color.TRANSPARENT)
-            setStroke(dp(3), 0xFFFFD27A.toInt())
-        }
-        return android.graphics.drawable.LayerDrawable(arrayOf(glass, goldRim))
+        val glow = resources.getDrawable(R.drawable.tile_focus_border, theme)
+        return android.graphics.drawable.LayerDrawable(arrayOf(glass, glow))
     }
 
     private fun renderTv() {
@@ -614,17 +610,17 @@ class MainActivity : Activity() {
                     setImageResource(tvSidebarIcon(target))
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     imageTintList = android.content.res.ColorStateList.valueOf(
-                        if (active) 0xFFFFD27A.toInt() else 0xFFF3F8FF.toInt()
+                        if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
                     )
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(27), dp(27)))
-                addView(label(target, 10.5f, if (active) 0xFFFFE2A8.toInt() else 0xFFF3F8FF.toInt(), true).apply {
+                }, LinearLayout.LayoutParams(dp(30), dp(30)))
+                addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 2
-                    minLines = 2
+                    minLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(-1, dp(30)))
+                }, LinearLayout.LayoutParams(-1, dp(25)))
             }
             item.setOnClickListener {
                 if (target == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
@@ -637,8 +633,8 @@ class MainActivity : Activity() {
             }
             item.id = View.generateViewId()
             nav.addView(item, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-                topMargin = dp(3)
-                bottomMargin = dp(3)
+                topMargin = dp(2)
+                bottomMargin = dp(2)
             })
         }
         val more = label("⋮", 25f, 0xFFF3F8FF.toInt(), true).apply {
@@ -714,10 +710,7 @@ class MainActivity : Activity() {
                     0 -> chooseWallpaper()
                     1 -> toggleMusic()
                     2 -> chooseClockSkin()
-                    3 -> {
-                        selected = "Карточки"
-                        renderTv()
-                    }
+                    3 -> { selected = "Карточки"; renderTv() }
                 }
             }
             .setNegativeButton("Закрыть", null)
@@ -805,13 +798,12 @@ class MainActivity : Activity() {
         val appList = (pinned + popular + allApps).distinctBy { it.activityInfo.packageName }.take(7)
         val shelf = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
+            gravity = Gravity.BOTTOM
             setBackgroundColor(Color.TRANSPARENT)
         }
         shelf.addView(label("Популярные приложения", 15f * scale, white, true).apply {
-            setPadding(dp(2), 0, 0, dp(4))
-        }, LinearLayout.LayoutParams(-1, dp((screenHeight * 0.035f).toInt())))
+            setPadding(dp(2), 0, 0, (screenHeight * 0.012f).toInt())
+        }, LinearLayout.LayoutParams(-1, (screenHeight * 0.03f).toInt()))
         if (appList.isEmpty()) {
             shelf.addView(label("Установленные приложения появятся здесь автоматически.", 12f * scale, white))
         } else {
@@ -860,13 +852,13 @@ class MainActivity : Activity() {
                 })
             }
             appRail.addView(appRow)
-            shelf.addView(appRail, LinearLayout.LayoutParams(-1, dp((screenHeight * 0.115f).toInt())))
+            shelf.addView(appRail, LinearLayout.LayoutParams(-1, (screenHeight * 0.105f).toInt()))
         }
         tvAppShelf = shelf
-        rootFrame.addView(shelf, FrameLayout.LayoutParams(-1, dp((screenHeight * 0.19f).toInt()), Gravity.BOTTOM).apply {
-            leftMargin = dp((screenWidth * 0.0325f).toInt())
-            rightMargin = dp((screenWidth * 0.012f).toInt())
-            bottomMargin = dp((screenHeight * 0.025f).toInt())
+        rootFrame.addView(shelf, FrameLayout.LayoutParams(-1, (screenHeight * 0.165f).toInt(), Gravity.BOTTOM).apply {
+            leftMargin = (screenWidth * 0.0325f).toInt()
+            rightMargin = (screenWidth * 0.012f).toInt()
+            bottomMargin = (screenHeight * 0.05f).toInt()
         })
         snow.bringToFront()
 
@@ -1407,3 +1399,283 @@ class MainActivity : Activity() {
             content.addView(row)
         }
     }
+
+    private fun showAppCardMenu(info: android.content.pm.ResolveInfo, homeCardsOnly: Boolean) {
+        val pkg = info.activityInfo.packageName
+        val appName = info.loadLabel(packageManager).toString()
+        val current = (wallpaperPrefs.getStringSet("home_card_packages", emptySet()) ?: emptySet()).toMutableSet()
+        val isPinned = pkg in current
+        val order = orderedPinnedPackages(current)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (isPinned || homeCardsOnly) {
+            actions.add("Убрать карточку с главного экрана" to {
+                current.remove(pkg)
+                saveHomePins(current, order.filter { it != pkg })
+                render()
+                android.widget.Toast.makeText(this, "Карточка убрана. Приложение осталось установленным.", android.widget.Toast.LENGTH_SHORT).show()
+            })
+            val index = order.indexOf(pkg)
+            if (index > 0) actions.add("Переместить влево" to { moveHomeCard(pkg, -1) })
+            if (index >= 0 && index < order.lastIndex) actions.add("Переместить вправо" to { moveHomeCard(pkg, 1) })
+        } else {
+            actions.add("Добавить карточку на главный экран" to {
+                val updated = orderedPinnedPackages(current)
+                current.add(pkg)
+                updated.add(pkg)
+                saveHomePins(current, updated)
+                render()
+                android.widget.Toast.makeText(this, "Карточка добавлена на главный экран.", android.widget.Toast.LENGTH_SHORT).show()
+            })
+        }
+        actions.add("Открыть приложение" to { launch(pkg) })
+        AlertDialog.Builder(this)
+            .setTitle(appName)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions.getOrNull(which)?.second?.invoke() }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun installedApps(): List<android.content.pm.ResolveInfo> {
+        val phone = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val tv = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        return (packageManager.queryIntentActivities(phone, PackageManager.MATCH_ALL) +
+            packageManager.queryIntentActivities(tv, PackageManager.MATCH_ALL))
+            .filter { it.activityInfo.packageName != packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()) }
+    }
+
+    private fun launch(pkg: String) {
+        try {
+            // Android TV apps often expose a Leanback entry point instead of a phone launcher activity.
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+                packageManager.getLeanbackLaunchIntentForPackage(pkg)
+                    ?: packageManager.getLaunchIntentForPackage(pkg)
+            else packageManager.getLaunchIntentForPackage(pkg)
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            } else {
+                android.widget.Toast.makeText(this, "У приложения нет доступного экрана запуска", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        } catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Не удалось открыть приложение", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun settings() {
+        heading("НАСТРОЙКИ ПРАЗДНИЧНОГО ЭКРАНА")
+        val info = label("❄  Рождественская красно-белая тема\n\n✦  Снежные эффекты на фоне\n\n🎮  Управление пультом: стрелки, OK и Back\n\n📱  Сенсорное управление поддерживается\n\n🛡  Системные приложения и прошивка не изменяются", 15f, wine)
+        info.background = shape(0xDDF8F3EA.toInt(), 22, 0xAAFFFFFF.toInt())
+        info.setPadding(dp(18), dp(18), dp(18), dp(18))
+        content.addView(info)
+        actionCard("♫   Открыть рождественский MP3-плеер") { startActivity(Intent(this, ChristmasMusicActivity::class.java)) }
+        actionCard("♫   Выбрать свою фоновую музыку") { chooseMusic() }
+        actionCard("↺   Вернуть встроенную музыку") { resetMusic() }
+        val selectedTrack = wallpaperPrefs.getString("custom_music_uri", null)
+        content.addView(label(if (selectedTrack == null) "Сейчас: встроенная праздничная мелодия" else "Сейчас: выбран ваш аудиофайл", 11f, ivory).apply { setPadding(dp(4), dp(3), 0, dp(5)) })
+        actionCard("🎆   Новогодний сюрприз: " + if (wallpaperPrefs.getBoolean("new_year_enabled", true)) "ВКЛ" else "ВЫКЛ") { toggleNewYear() }
+        actionCard("↻   Обновить список приложений") { render() }
+        actionCard("⌂   Вернуться к штатному экрану TCL") { returnToStock() }
+    }
+
+    private fun setDefaultWallpaper() {
+        wallpaperView.setImageResource(
+            if (resources.configuration.screenWidthDp >= 600)
+                R.drawable.christmas_background_tv else R.drawable.christmas_background_phone
+        )
+    }
+
+    private fun chooseWallpaper() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        try { startActivityForResult(picker, wallpaperRequestCode) }
+        catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Не удалось открыть выбор изображения", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun chooseMusic() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        try { startActivityForResult(picker, musicRequestCode) }
+        catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Не удалось открыть выбор аудиофайла", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun resetMusic() {
+        wallpaperPrefs.edit().remove("custom_music_uri").apply()
+        musicPlayer.stop()
+        if (wallpaperPrefs.getBoolean("jingle_music_enabled", true)) musicPlayer.start()
+        render()
+        android.widget.Toast.makeText(this, "Встроенная праздничная музыка восстановлена", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    private fun resetWallpaper() {
+        wallpaperPrefs.edit().remove("custom_wallpaper_uri").apply()
+        setDefaultWallpaper()
+        android.widget.Toast.makeText(this, "Праздничный фон восстановлен", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    @Deprecated("Deprecated in Android API; kept for broad device compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        if (requestCode == musicRequestCode) {
+            try {
+                val permission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                contentResolver.takePersistableUriPermission(uri, permission)
+                wallpaperPrefs.edit().putString("custom_music_uri", uri.toString()).apply()
+                musicPlayer.stop()
+                if (wallpaperPrefs.getBoolean("jingle_music_enabled", true)) musicPlayer.start(uri.toString())
+                render()
+                android.widget.Toast.makeText(this, "Ваша музыка установлена", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this, "Не удалось сохранить доступ к этому аудиофайлу. Выберите файл из памяти устройства.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        if (requestCode != wallpaperRequestCode) return
+        try {
+            val permission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            contentResolver.takePersistableUriPermission(uri, permission)
+            wallpaperPrefs.edit().putString("custom_wallpaper_uri", uri.toString()).apply()
+            wallpaperView.setImageURI(uri)
+            android.widget.Toast.makeText(this, "Ваш фон установлен", android.widget.Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            try {
+                wallpaperView.setImageURI(uri)
+                wallpaperPrefs.edit().putString("custom_wallpaper_uri", uri.toString()).apply()
+                android.widget.Toast.makeText(this, "Фон установлен", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this, "Не удалось загрузить это изображение", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun actionCard(value: String, longAction: (() -> Unit)? = null, action: () -> Unit) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = premiumActionBackground(false)
+            setPadding(dp(17), dp(14), dp(17), dp(14))
+            isFocusable = true
+            isClickable = true
+            isFocusableInTouchMode = false
+            elevation = dp(3).toFloat()
+            contentDescription = value
+        }
+        val accent = View(this).apply {
+            background = shape(0xFFE7BD72.toInt(), 3, 0)
+        }
+        card.addView(accent, LinearLayout.LayoutParams(dp(3), dp(34)).apply { rightMargin = dp(14) })
+        card.addView(label(value, 14f, 0xFFFFEBD0.toInt(), true), LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(label("›", 27f, 0xFFE8C47F.toInt(), true))
+        card.setOnClickListener { action() }
+        if (longAction != null) {
+            card.contentDescription = "$value. Удерживайте, чтобы убрать карточку с главного экрана."
+            card.setOnLongClickListener {
+                val sectionName = value.removePrefix("✦  ")
+                AlertDialog.Builder(this)
+                    .setTitle("Карточка раздела")
+                    .setMessage("Убрать «$sectionName» с главного экрана? Сам раздел останется доступен в меню.")
+                    .setPositiveButton("Убрать") { _, _ -> longAction() }
+                    .setNegativeButton("Отмена", null)
+                    .show()
+                true
+            }
+        }
+        card.setOnFocusChangeListener { view, focused ->
+            view.background = premiumActionBackground(focused)
+            view.animate().scaleX(if (focused) 1.015f else 1f).scaleY(if (focused) 1.015f else 1f)
+                .setDuration(130L).start()
+        }
+        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(2)
+        })
+    }
+
+    private fun premiumActionBackground(focused: Boolean): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            if (focused) intArrayOf(0xFFF4DFC0.toInt(), 0xFFE8C68D.toInt())
+            else intArrayOf(0xE63B2635.toInt(), 0xE625202D.toInt())
+        ).apply {
+            cornerRadius = dp(17).toFloat()
+            setStroke(dp(if (focused) 2 else 1), if (focused) 0xFFFFF0D4.toInt() else 0x77D9B77D)
+        }
+
+    private fun returnToStock() {
+        AlertDialog.Builder(this)
+            .setTitle("Штатный экран")
+            .setMessage("Android откроет системный выбор домашнего экрана. Выберите штатный TCL Launcher. Само приложение TCL не отключается и не изменяется.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Продолжить") { _, _ ->
+                try { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+            }.show()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && selected != "Главная") {
+            selected = "Главная"
+            render()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    private data class SnowFlake(var x: Float, var y: Float, val radius: Float, val speed: Float, val drift: Float)
+
+    private inner class SnowView : View(this@MainActivity) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val flakes = List(115) {
+            SnowFlake(Random.nextFloat(), Random.nextFloat(), 1.8f + Random.nextFloat() * 3.2f, 0.0022f + Random.nextFloat() * 0.0040f, (Random.nextFloat() - 0.5f) * 0.0008f)
+        }
+        private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 16000L
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                flakes.forEach { f ->
+                    f.y += f.speed
+                    f.x += f.drift
+                    if (f.y > 1.02f) { f.y = -0.02f; f.x = Random.nextFloat() }
+                    if (f.x < 0f) f.x = 1f
+                    if (f.x > 1f) f.x = 0f
+                }
+                invalidate()
+            }
+        }
+
+        init {
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            animator.start()
+        }
+
+        override fun onDetachedFromWindow() {
+            animator.cancel()
+            super.onDetachedFromWindow()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            paint.color = 0xDDF7FCFF.toInt()
+            flakes.forEach { f -> canvas.drawCircle(f.x * width, f.y * height, dp(f.radius.toInt().coerceAtLeast(2)).toFloat(), paint) }
+        }
+    }
+}
