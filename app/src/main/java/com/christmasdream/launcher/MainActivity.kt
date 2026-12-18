@@ -222,6 +222,46 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun playIconTick() = playUiChime(glass = false)
+
+    // Short, bright crystal resonance: a light spoon tap against a thin glass rim.
+    private fun playGlassClink() = playUiChime(glass = true)
+
+    private fun playUiChime(glass: Boolean) {
+        try {
+            val sampleRate = 22050
+            val durationMs = if (glass) 340 else 78
+            val count = sampleRate * durationMs / 1000
+            val pcm = ShortArray(count) { index ->
+                val t = index.toDouble() / sampleRate
+                val sample = if (glass) {
+                    val attack = (1.0 - kotlin.math.exp(-t * 420.0))
+                    val body =
+                        0.78 * kotlin.math.sin(2.0 * Math.PI * 2140.0 * t) * kotlin.math.exp(-t * 10.5) +
+                        0.55 * kotlin.math.sin(2.0 * Math.PI * 2790.0 * t) * kotlin.math.exp(-t * 13.0) +
+                        0.32 * kotlin.math.sin(2.0 * Math.PI * 3560.0 * t) * kotlin.math.exp(-t * 16.0) +
+                        0.16 * kotlin.math.sin(2.0 * Math.PI * 4280.0 * t) * kotlin.math.exp(-t * 19.0)
+                    body * attack
+                } else {
+                    val envelope = kotlin.math.exp(-t * 42.0)
+                    (kotlin.math.sin(2.0 * Math.PI * 1180.0 * t) +
+                        0.22 * kotlin.math.sin(2.0 * Math.PI * 1770.0 * t)) * envelope
+                }
+                (sample * if (glass) 0.28 else 0.12 * Short.MAX_VALUE).toInt().toShort()
+            }
+            val track = AudioTrack(
+                AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, pcm.size * 2, AudioTrack.MODE_STATIC
+            )
+            track.write(pcm, 0, pcm.size)
+            track.play()
+            newYearHandler.postDelayed({
+                try { track.stop() } catch (_: Exception) { }
+                track.release()
+            }, durationMs.toLong() + 180L)
+        } catch (_: Exception) { }
+    }
+
     private fun playIceBell(durationMs: Int) {
         try {
             val sampleRate = 22050
@@ -623,10 +663,12 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(-1, dp(25)))
             }
             item.setOnClickListener {
+                playGlassClink()
                 if (target == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
                 else { selected = target; renderTv() }
             }
             item.setOnFocusChangeListener { v, focused ->
+                if (focused) playIconTick()
                 v.background = tvSidebarBackground(active || focused)
                 v.animate().scaleX(if (focused) 1.09f else 1f).scaleY(if (focused) 1.09f else 1f)
                     .setDuration(130L).start()
@@ -643,8 +685,11 @@ class MainActivity : Activity() {
             isClickable = true
             contentDescription = "Дополнительные настройки"
             background = tvSidebarBackground(false)
-            setOnClickListener { showTvQuickSettings() }
-            setOnFocusChangeListener { v, focused -> v.background = tvSidebarBackground(focused) }
+            setOnClickListener { playGlassClink(); showTvQuickSettings() }
+            setOnFocusChangeListener { v, focused ->
+                if (focused) playIconTick()
+                v.background = tvSidebarBackground(focused)
+            }
         }
         nav.addView(more, LinearLayout.LayoutParams(-1, (resources.configuration.screenHeightDp.coerceAtLeast(480) * 0.06f).toInt()).apply { topMargin = dp(5) })
 
@@ -765,6 +810,7 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(-1, (screenHeight * 0.043f).toInt()))
             }
             card.setOnClickListener {
+                playGlassClink()
                 selected = when (name) {
                     "Фото" -> "Галерея"
                     "Сериалы" -> "Фильмы"
@@ -774,6 +820,7 @@ class MainActivity : Activity() {
                 else renderTv()
             }
             card.setOnFocusChangeListener { v, focused ->
+                if (focused) playIconTick()
                 v.background = tvCardBackground(focused)
                 v.animate().scaleX(if (focused) 1.055f else 1f).scaleY(if (focused) 1.055f else 1f)
                     .translationZ(if (focused) dp(10).toFloat() else 0f)
@@ -838,9 +885,10 @@ class MainActivity : Activity() {
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     }, LinearLayout.LayoutParams(0, -2, 1f))
                 }
-                appCard.setOnClickListener { launch(info.activityInfo.packageName) }
+                appCard.setOnClickListener { playGlassClink(); launch(info.activityInfo.packageName) }
                 appCard.setOnLongClickListener { showAppCardMenu(info, false); true }
                 appCard.setOnFocusChangeListener { v, focused ->
+                    if (focused) playIconTick()
                     v.background = tvCardBackground(focused)
                     v.animate().scaleX(if (focused) 1.045f else 1f).scaleY(if (focused) 1.045f else 1f)
                         .setDuration(130L).start()
