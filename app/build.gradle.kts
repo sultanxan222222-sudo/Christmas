@@ -9,8 +9,8 @@ android {
         applicationId = "com.sultanxan.christmasdream"
         minSdk = 23
         targetSdk = 28
-        versionCode = 15
-        versionName = "1.6.0"
+        versionCode = 17
+        versionName = "1.6.1"
     }
     flavorDimensions += "device"
     productFlavors {
@@ -20,8 +20,8 @@ android {
         create("tv") {
             dimension = "device"
             applicationIdSuffix = ".tv"
-            versionCode = 16
-            versionName = "1.6.0"
+            versionCode = 18
+            versionName = "1.6.1"
             versionNameSuffix = "-tv"
             minSdk = 26
         }
