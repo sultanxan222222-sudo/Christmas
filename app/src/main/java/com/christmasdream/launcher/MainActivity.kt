@@ -41,12 +41,12 @@ import java.util.Locale
 import kotlin.random.Random
 
 class MainActivity : Activity() {
-    private val red = Color.rgb(174, 22, 43)
-    private val deepRed = Color.rgb(91, 8, 25)
-    private val wine = Color.rgb(122, 12, 34)
-    private val white = Color.rgb(255, 255, 250)
-    private val ivory = Color.rgb(255, 247, 235)
-    private val gold = Color.rgb(255, 211, 125)
+    private val red = Color.rgb(36, 132, 190)
+    private val deepRed = Color.rgb(7, 22, 43)
+    private val wine = Color.rgb(24, 61, 91)
+    private val white = Color.rgb(246, 252, 255)
+    private val ivory = Color.rgb(220, 241, 252)
+    private val gold = Color.rgb(119, 220, 255)
     private val sections = listOf("Главная", "Галерея", "Фильмы", "ТВ", "Игры", "Приложения", "Музыка", "Карточки", "Настройки")
     private val symbols = mapOf("Главная" to "⌂", "Фильмы" to "🎬", "ТВ" to "📺", "Игры" to "🎮", "Приложения" to "▦", "Галерея" to "▧", "Карточки" to "＋", "Музыка" to "♫", "Настройки" to "⚙")
     private var selected = "Главная"
@@ -287,12 +287,12 @@ class MainActivity : Activity() {
         GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             if (focused)
-                intArrayOf(0xF56A2635.toInt(), 0xF0441D2B.toInt(), 0xF52A1725.toInt())
+                intArrayOf(0xF52C83B5.toInt(), 0xF01B527D.toInt(), 0xF5163455.toInt())
             else
-                intArrayOf(0xD9362938.toInt(), 0xD02A2433.toInt(), 0xD51A202D.toInt())
+                intArrayOf(0xD92C506B.toInt(), 0xD0223D57.toInt(), 0xD5162B42.toInt())
         ).apply {
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(if (focused) 2 else 1), if (focused) 0xFFFFD98A.toInt() else 0x66E6C58F)
+            setStroke(dp(if (focused) 3 else 1), if (focused) 0xFF54DFFF.toInt() else 0x668FCDEB)
         }
 
     private fun label(value: String, size: Float, color: Int = white, bold: Boolean = false): TextView =
@@ -446,7 +446,7 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.07f).toInt(), (screenHeight * 0.60f).toInt()).apply {
+        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.70f).toInt()).apply {
             rightMargin = (screenWidth * 0.013f).toInt()
         })
         nav.translationY = -(screenHeight * 0.0475f)
@@ -515,15 +515,28 @@ class MainActivity : Activity() {
                         .scaleY(if (focused) 1.08f else 1f).setDuration(130L).start()
                 }
             }
-        val utilitySize = (screenHeight * 0.055f).toInt()
+        val utilitySize = (screenHeight * 0.052f).toInt()
         val utilityGap = (screenWidth * 0.012f).toInt()
-        wifiQuickButton = utilityIcon(R.drawable.ic_wifi, "Управление Wi-Fi", ::toggleWifi)
-        quickActions.addView(wifiQuickButton, LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
-        quickActions.addView(utilityIcon(R.drawable.ic_settings, "Системные настройки телевизора", ::openTvSettings),
-            LinearLayout.LayoutParams(utilitySize, utilitySize).apply { rightMargin = utilityGap })
-        quickActions.addView(utilityIcon(R.drawable.ic_power, "Вернуться к штатному экрану TCL", ::returnToStock),
-            LinearLayout.LayoutParams(utilitySize, utilitySize))
-        frame.addView(quickActions, FrameLayout.LayoutParams(-2, (screenHeight * 0.06f).toInt(), Gravity.TOP or Gravity.END).apply {
+        fun utilityTile(iconRes: Int, description: String, caption: String, action: () -> Unit): LinearLayout {
+            val icon = utilityIcon(iconRes, description, action)
+            if (iconRes == R.drawable.ic_wifi) wifiQuickButton = icon
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(icon, LinearLayout.LayoutParams(utilitySize, utilitySize))
+                addView(label(caption, 8.5f, 0xFFF2FAFF.toInt(), true).apply {
+                    gravity = Gravity.CENTER
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                }, LinearLayout.LayoutParams(-1, dp(18)))
+            }
+        }
+        quickActions.addView(utilityTile(R.drawable.ic_wifi, "Управление Wi-Fi", "Wi-Fi", ::toggleWifi),
+            LinearLayout.LayoutParams(dp(utilitySize + 12), -2).apply { rightMargin = utilityGap })
+        quickActions.addView(utilityTile(R.drawable.ic_settings, "Системные настройки телевизора", "Настройки", ::openTvSettings),
+            LinearLayout.LayoutParams(dp(utilitySize + 12), -2).apply { rightMargin = utilityGap })
+        quickActions.addView(utilityTile(R.drawable.ic_power, "Вернуться к штатному экрану TCL", "Выход", ::returnToStock),
+            LinearLayout.LayoutParams(dp(utilitySize + 12), -2))
+        frame.addView(quickActions, FrameLayout.LayoutParams(-2, (screenHeight * 0.105f).toInt(), Gravity.TOP or Gravity.END).apply {
             rightMargin = (screenWidth * 0.025f).toInt()
             topMargin = (screenHeight * 0.015f).toInt()
         })
@@ -600,7 +613,14 @@ class MainActivity : Activity() {
                         if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
                     )
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(34), dp(34)))
+                }, LinearLayout.LayoutParams(dp(30), dp(30)))
+                addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
+                    gravity = Gravity.CENTER
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    maxLines = 2
+                    minLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(-1, dp(25)))
             }
             item.setOnClickListener {
                 if (target == "Музыка") startActivity(Intent(this, ChristmasMusicActivity::class.java))
@@ -702,8 +722,8 @@ class MainActivity : Activity() {
         val screenWidth = resources.configuration.screenWidthDp.coerceAtLeast(600)
         val screenHeight = resources.configuration.screenHeightDp.coerceAtLeast(480)
         val scale = screenHeight / 576f
-        val cardHeight = dp(112)
-        val cardWidth = dp(126)
+        val cardHeight = dp(124)
+        val cardWidth = dp(145)
         val rail = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
