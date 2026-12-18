@@ -1,7 +1,7 @@
-name: Build Christmas Dream Launcher APKs
+name: Build Winter Dream TV Launcher APK
 on:
   push:
-    branches: [ main, feature/home-cards-ice-clock-jingle, work/premium-christmas-dream, work/1.5.5-tcl-validation, work/tcl-reference-rebuild ]
+    branches: [ main, feature/home-cards-ice-clock-jingle, work/premium-christmas-dream, work/1.5.5-tcl-validation, work/tcl-reference-rebuild, work/winter-dream-tv-rebuild ]
   workflow_dispatch:
 permissions:
   contents: write
@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir -p app/src/main/res/drawable-nodpi
           curl -fL --retry 3 "https://images.unsplash.com/vector-1763266642939-0428c7297e25?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=90&w=1800&h=2400" -o app/src/main/res/drawable-nodpi/christmas_background_phone.jpg
-          curl -fL --retry 3 "https://images.unsplash.com/vector-1763266642939-0428c7297e25?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=90&w=2400&h=1350" -o app/src/main/res/drawable-nodpi/christmas_background_tv.jpg
+          curl -fL --retry 3 "https://www.hintergrundbilder-pc.de/hintergrundbilder-weihnachten-03-bilder/bilder-1920x1080/weihnachten-044.jpg" -o app/src/main/res/drawable-nodpi/christmas_background_tv.jpg
           curl -fL --retry 3 "https://images.pexels.com/photos/29615964/pexels-photo-29615964.jpeg?auto=compress&cs=tinysrgb&w=1400" -o app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
           file app/src/main/res/drawable-nodpi/christmas_background_*.jpg app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
       - name: Build phone and TV variants
@@ -82,7 +82,7 @@ jobs:
       - name: Upload TV APK
         uses: actions/upload-artifact@v4
         with:
-          name: Christmas-Dream-Launcher-TV
+          name: Winter-Dream-TV-Launcher-1.6.0
           path: app/build/outputs/apk/tv/debug/app-tv-debug.apk
           if-no-files-found: error
           retention-days: 14
