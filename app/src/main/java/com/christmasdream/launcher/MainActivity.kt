@@ -30,6 +30,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -58,6 +60,7 @@ class MainActivity : Activity() {
     private val wallpaperRequestCode = 4107
     private val musicRequestCode = 4108
     private lateinit var rootFrame: FrameLayout
+    private var videoBackground: VideoBackgroundController? = null
     private val newYearHandler = Handler(Looper.getMainLooper())
     private var newYearOverlay: NewYearCelebrationView? = null
     private var santaTts: TextToSpeech? = null
@@ -108,6 +111,7 @@ class MainActivity : Activity() {
         newYearHandler.removeCallbacks(newYearCheck)
         newYearHandler.post(newYearCheck)
         if (wallpaperPrefs.getBoolean("jingle_music_enabled", true)) musicPlayer.start(wallpaperPrefs.getString("custom_music_uri", null))
+        startVideoBackground()
     }
 
     override fun onStart() {
@@ -153,6 +157,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         newYearHandler.removeCallbacks(newYearCheck)
         musicPlayer.pause()
+        videoBackground?.pause()
         super.onPause()
     }
 
@@ -162,6 +167,8 @@ class MainActivity : Activity() {
         santaTts?.shutdown()
         santaTts = null
         musicPlayer.release()
+        videoBackground?.release()
+        videoBackground = null
         super.onDestroy()
     }
 
@@ -301,6 +308,16 @@ class MainActivity : Activity() {
             } else setImageResource(defaultResource)
         }
         frame.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
+        val videoView = PlayerView(this).apply {
+            useController = false
+            useTextureView = true
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            setShutterBackgroundColor(Color.TRANSPARENT)
+            visibility = View.GONE
+            contentDescription = "Полноэкранный виде фон лаунчера"
+        }
+        frame.addView(videoView, FrameLayout.LayoutParams(-1, -1))
+        videoBackground = VideoBackgroundController(this, videoView)
         frame.addView(View(this).apply { setBackgroundColor(0x77070D18) }, FrameLayout.LayoutParams(-1, -1))
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -955,10 +972,59 @@ class MainActivity : Activity() {
         val selectedTrack = wallpaperPrefs.getString("custom_music_uri", null)
         content.addView(label(if (selectedTrack == null) "Сейчас: встроенная праздничная мелодия" else "Сейчас: выбран ваш аудиофайл", 11f, ivory).apply { setPadding(dp(4), dp(3), 0, dp(5)) })
         actionCard("🎆   Новогодний сюрприз: " + if (wallpaperPrefs.getBoolean("new_year_enabled", true)) "ВКЛ" else "ВЫКЛ") { toggleNewYear() }
+        actionCard("▶   Настроить интернет-видеофон") { configureVideoBackground() }
         actionCard("🖼   Выбрать свой фон") { chooseWallpaper() }
         actionCard("↺   Вернуть праздничный фон") { resetWallpaper() }
         actionCard("↻   Обновить список приложений") { render() }
         actionCard("⌂   Вернуться к штатному экрану TCL") { returnToStock() }
+    }
+
+    private fun startVideoBackground() {
+        val enabled = wallpaperPrefs.getBoolean("video_background_enabled", false)
+        val urls = wallpaperPrefs.getString("video_background_urls", null)
+            ?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        if (enabled && urls.isNotEmpty()) videoBackground?.play(urls)
+        else videoBackground?.stop()
+    }
+
+    private fun configureVideoBackground() {
+        val editor = android.widget.EditText(this).apply {
+            setText(wallpaperPrefs.getString("video_background_urls", "") ?: "")
+            hint = "https://example.org/christmas.m3u8"
+            minLines = 3
+            maxLines = 7
+            setSingleLine(false)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_VARIATION_URI
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Интернет-видеофон")
+            .setMessage("Добавь прямые ссылки на MP4, HLS (.m3u8) или DASH (.mpd) потоки — по одной ссылке на строку. Список будет воспроизводиться по кругу. Ссылки страниц YouTube сюда не подходят: для YouTube нужен отдельный официальный способ интеграции.")
+            .setView(editor)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val urls = editor.text.toString().lines().map { it.trim() }
+                    .filter { it.startsWith("https://") || it.startsWith("http://") }
+                    .distinct().take(12)
+                wallpaperPrefs.edit()
+                    .putString("video_background_urls", urls.joinToString("\\n"))
+                    .putBoolean("video_background_enabled", urls.isNotEmpty())
+                    .apply()
+                startVideoBackground()
+                android.widget.Toast.makeText(
+                    this,
+                    if (urls.isEmpty()) "Ссылки не добавлены — оставлен обычный фон" else "Видеофон включён: ${urls.size} поток(а)",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            .setNeutralButton("Выключить") { _, _ ->
+                wallpaperPrefs.edit().putBoolean("video_background_enabled", false).apply()
+                videoBackground?.stop()
+                android.widget.Toast.makeText(this, "Видеофон выключен", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun setDefaultWallpaper() {
