@@ -1579,7 +1579,7 @@ class MainActivity : Activity() {
         try {
             val player = tvVideoPlayer ?: ExoPlayer.Builder(this).build().also {
                 it.repeatMode = Player.REPEAT_MODE_ONE
-                it.volume = 0f
+                it.volume = 1f
                 tvVideoPlayer = it
                 tvVideoView?.player = it
             }
