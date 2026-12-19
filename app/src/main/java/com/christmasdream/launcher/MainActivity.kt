@@ -1000,11 +1000,11 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this)
             .setTitle("Интернет-видеофон")
-            .setMessage("Добавь прямые ссылки на MP4, HLS (.m3u8) или DASH (.mpd) потоки — по одной ссылке на строку. Список будет воспроизводиться по кругу. Ссылки страниц YouTube сюда не подходят: для YouTube нужен отдельный официальный способ интеграции.")
+            .setMessage("Добавь прямые HTTPS-ссылки на MP4, HLS (.m3u8) или DASH (.mpd) потоки — по одной ссылке на строку. Список будет воспроизводиться по кругу. Ссылки страниц YouTube сюда не подходят: для YouTube нужен отдельный официальный способ интеграции.")
             .setView(editor)
             .setPositiveButton("Сохранить") { _, _ ->
                 val urls = editor.text.toString().lines().map { it.trim() }
-                    .filter { it.startsWith("https://") || it.startsWith("http://") }
+                    .filter { it.startsWith("https://") }
                     .distinct().take(12)
                 wallpaperPrefs.edit()
                     .putString("video_background_urls", urls.joinToString("\n"))
