@@ -6,15 +6,13 @@ import android.view.View
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.ui.PlayerView
 
 /**
- * Owns the launcher's optional full-screen video background.
- *
- * Uses a single Media3 player and a bounded playlist. The player is paused
- * whenever the launcher is not in the foreground and released with the
- * Activity. Only direct media URLs (MP4, HLS, DASH, etc.) are accepted here;
- * YouTube watch-page URLs are not direct media streams.
+ * Single bounded Media3 player for an optional full-screen launcher video background.
+ * The playlist is only reset when its contents change; returning to the launcher resumes
+ * the current item instead of restarting the playlist from the beginning.
  */
 class VideoBackgroundController(
     context: Context,
@@ -22,10 +20,13 @@ class VideoBackgroundController(
 ) {
     private val appContext = context.applicationContext
     private var player: ExoPlayer? = null
+    private var activeUrls: List<String> = emptyList()
 
     fun play(urls: List<String>) {
         val valid = urls.map(String::trim).filter { value ->
-            value.startsWith("https://") || value.startsWith("http://")
+            (value.startsWith("https://") || value.startsWith("http://")) &&
+                (value.endsWith(".mp4", true) || value.contains(".m3u8", true) ||
+                 value.contains(".mpd", true) || value.contains("mime=video", true))
         }.distinct().take(MAX_PLAYLIST_ITEMS)
 
         if (valid.isEmpty()) {
@@ -33,18 +34,30 @@ class VideoBackgroundController(
             return
         }
 
-        val exo = player ?: ExoPlayer.Builder(appContext).build().also {
-            player = it
-            playerView.player = it
-            it.repeatMode = Player.REPEAT_MODE_ALL
-            it.volume = 0f
-            it.playWhenReady = false
-        }
-
-        exo.setMediaItems(valid.map { MediaItem.fromUri(Uri.parse(it)) })
-        exo.prepare()
-        exo.playWhenReady = true
+        val exo = player ?: createPlayer()
         playerView.visibility = View.VISIBLE
+        if (valid != activeUrls) {
+            activeUrls = valid
+            exo.setMediaItems(valid.map { MediaItem.fromUri(Uri.parse(it)) })
+            exo.prepare()
+        }
+        exo.playWhenReady = true
+    }
+
+    private fun createPlayer(): ExoPlayer {
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(1_500, 8_000, 500, 1_000)
+            .build()
+        return ExoPlayer.Builder(appContext)
+            .setLoadControl(loadControl)
+            .build()
+            .also {
+                player = it
+                playerView.player = it
+                it.repeatMode = Player.REPEAT_MODE_ALL
+                it.volume = 0f
+                it.playWhenReady = false
+            }
     }
 
     fun resume() {
@@ -57,6 +70,7 @@ class VideoBackgroundController(
 
     fun stop() {
         player?.stop()
+        activeUrls = emptyList()
         playerView.visibility = View.GONE
     }
 
@@ -64,6 +78,7 @@ class VideoBackgroundController(
         playerView.player = null
         player?.release()
         player = null
+        activeUrls = emptyList()
         playerView.visibility = View.GONE
     }
 
