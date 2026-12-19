@@ -132,6 +132,7 @@ class MainActivity : Activity() {
         if (tvDashboard) {
             newYearHandler.removeCallbacks(tvClockTicker)
             tvClockTicker.run()
+            if (wallpaperPrefs.getString("custom_video_wallpaper_uri", null) != null) tvVideoPlayer?.play()
         }
     }
 
