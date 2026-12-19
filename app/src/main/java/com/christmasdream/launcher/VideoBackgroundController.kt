@@ -24,7 +24,7 @@ class VideoBackgroundController(
 
     fun play(urls: List<String>) {
         val valid = urls.map(String::trim).filter { value ->
-            value.startsWith("https://") || value.startsWith("http://")
+            value.startsWith("https://")
         }.distinct().take(MAX_PLAYLIST_ITEMS)
 
         if (valid.isEmpty()) {
