@@ -486,10 +486,9 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.70f).toInt()).apply {
+        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.11f).toInt(), (screenHeight * 0.86f).toInt()).apply {
             rightMargin = (screenWidth * 0.013f).toInt()
         })
-        nav.translationY = -(screenHeight * 0.0475f)
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -645,7 +644,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 background = tvSidebarBackground(active)
                 contentDescription = description
-                setPadding(dp(1), dp(2), dp(1), dp(2))
+                setPadding(dp(1), 0, dp(1), 0)
                 addView(ImageView(this@MainActivity).apply {
                     setImageResource(tvSidebarIcon(target))
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -653,14 +652,14 @@ class MainActivity : Activity() {
                         if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
                     )
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(30), dp(30)))
-                addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
+                }, LinearLayout.LayoutParams(dp(25), dp(25)))
+                addView(label(target, 9.2f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 2
                     minLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(-1, dp(25)))
+                }, LinearLayout.LayoutParams(-1, dp(22)))
             }
             item.setOnClickListener {
                 playGlassClink()
