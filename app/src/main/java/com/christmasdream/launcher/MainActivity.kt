@@ -1007,7 +1007,7 @@ class MainActivity : Activity() {
                     .filter { it.startsWith("https://") || it.startsWith("http://") }
                     .distinct().take(12)
                 wallpaperPrefs.edit()
-                    .putString("video_background_urls", urls.joinToString("\\n"))
+                    .putString("video_background_urls", urls.joinToString("\n"))
                     .putBoolean("video_background_enabled", urls.isNotEmpty())
                     .apply()
                 startVideoBackground()
