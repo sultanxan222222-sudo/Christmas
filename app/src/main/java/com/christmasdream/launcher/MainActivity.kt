@@ -35,6 +35,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -57,6 +61,9 @@ class MainActivity : Activity() {
     private val wallpaperPrefs by lazy { getSharedPreferences("christmas_dream_settings", MODE_PRIVATE) }
     private val wallpaperRequestCode = 4107
     private val musicRequestCode = 4108
+    private val videoWallpaperRequestCode = 4109
+    private var tvVideoPlayer: ExoPlayer? = null
+    private var tvVideoView: PlayerView? = null
     private lateinit var rootFrame: FrameLayout
     private val newYearHandler = Handler(Looper.getMainLooper())
     private var newYearOverlay: NewYearCelebrationView? = null
@@ -124,6 +131,7 @@ class MainActivity : Activity() {
         if (tvDashboard) {
             newYearHandler.removeCallbacks(tvClockTicker)
             tvClockTicker.run()
+            if (wallpaperPrefs.getString("custom_video_wallpaper_uri", null) != null) tvVideoPlayer?.play()
         }
     }
 
@@ -171,6 +179,7 @@ class MainActivity : Activity() {
         newYearHandler.removeCallbacks(newYearCheck)
         newYearHandler.removeCallbacks(tvClockTicker)
         musicPlayer.pause()
+        tvVideoPlayer?.pause()
         super.onPause()
     }
 
@@ -180,6 +189,9 @@ class MainActivity : Activity() {
         santaTts?.shutdown()
         santaTts = null
         musicPlayer.release()
+        tvVideoPlayer?.release()
+        tvVideoPlayer = null
+        tvVideoView = null
         super.onDestroy()
     }
 
@@ -463,6 +475,9 @@ class MainActivity : Activity() {
             } else setImageResource(R.drawable.christmas_background_tv)
         }
         frame.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
+        tvVideoView = layoutInflater.inflate(R.layout.tv_video_wallpaper, frame, false) as PlayerView
+        tvVideoView?.visibility = View.GONE
+        frame.addView(tvVideoView, FrameLayout.LayoutParams(-1, -1))
         frame.addView(View(this).apply { setBackgroundColor(0x33030A18) }, FrameLayout.LayoutParams(-1, -1))
 
         val shell = LinearLayout(this).apply {
@@ -486,10 +501,9 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.70f).toInt()).apply {
+        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.11f).toInt(), (screenHeight * 0.86f).toInt()).apply {
             rightMargin = (screenWidth * 0.013f).toInt()
         })
-        nav.translationY = -(screenHeight * 0.0475f)
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -587,6 +601,7 @@ class MainActivity : Activity() {
         refreshWifiQuickButton()
         applyTvClockSkin()
         renderTv()
+        loadTvVideoWallpaper()
     }
 
     private fun applyTvClockSkin() {
@@ -645,7 +660,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 background = tvSidebarBackground(active)
                 contentDescription = description
-                setPadding(dp(1), dp(2), dp(1), dp(2))
+                setPadding(dp(1), 0, dp(1), 0)
                 addView(ImageView(this@MainActivity).apply {
                     setImageResource(tvSidebarIcon(target))
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -653,14 +668,14 @@ class MainActivity : Activity() {
                         if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
                     )
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(30), dp(30)))
-                addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
+                }, LinearLayout.LayoutParams(dp(25), dp(25)))
+                addView(label(target, 9.2f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 2
                     minLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(-1, dp(25)))
+                }, LinearLayout.LayoutParams(-1, dp(22)))
             }
             item.setOnClickListener {
                 playGlassClink()
@@ -744,6 +759,8 @@ class MainActivity : Activity() {
         val musicEnabled = wallpaperPrefs.getBoolean("jingle_music_enabled", true)
         val options = arrayOf(
             "Сменить фоновое изображение",
+            "Выбрать видеофон",
+            "Отключить видеофон",
             "Фоновая музыка: " + if (musicEnabled) "ВКЛ" else "ВЫКЛ",
             "Выбрать дизайн ледяных часов",
             "Управление карточками"
@@ -753,9 +770,11 @@ class MainActivity : Activity() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> chooseWallpaper()
-                    1 -> toggleMusic()
-                    2 -> chooseClockSkin()
-                    3 -> { selected = "Карточки"; renderTv() }
+                    1 -> chooseVideoWallpaper()
+                    2 -> clearVideoWallpaper()
+                    3 -> toggleMusic()
+                    4 -> chooseClockSkin()
+                    5 -> { selected = "Карточки"; renderTv() }
                 }
             }
             .setNegativeButton("Закрыть", null)
@@ -1534,6 +1553,53 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun chooseVideoWallpaper() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "video/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        try { startActivityForResult(picker, videoWallpaperRequestCode) }
+        catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Не удалось открыть выбор видеофайла", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun loadTvVideoWallpaper() {
+        val saved = wallpaperPrefs.getString("custom_video_wallpaper_uri", null) ?: return
+        try { startTvVideoWallpaper(android.net.Uri.parse(saved)) }
+        catch (_: Exception) {
+            wallpaperPrefs.edit().remove("custom_video_wallpaper_uri").apply()
+            tvVideoView?.visibility = View.GONE
+        }
+    }
+
+    private fun startTvVideoWallpaper(uri: android.net.Uri) {
+        if (!tvDashboard || tvVideoView == null) return
+        try {
+            val player = tvVideoPlayer ?: ExoPlayer.Builder(this).build().also {
+                it.repeatMode = Player.REPEAT_MODE_ONE
+                it.volume = 1f
+                tvVideoPlayer = it
+                tvVideoView?.player = it
+            }
+            player.setMediaItem(MediaItem.fromUri(uri))
+            player.prepare()
+            player.playWhenReady = true
+            tvVideoView?.visibility = View.VISIBLE
+        } catch (_: Exception) {
+            tvVideoView?.visibility = View.GONE
+            android.widget.Toast.makeText(this, "Не удалось запустить это видео на телевизоре", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun clearVideoWallpaper() {
+        wallpaperPrefs.edit().remove("custom_video_wallpaper_uri").apply()
+        tvVideoPlayer?.stop()
+        tvVideoView?.visibility = View.GONE
+        android.widget.Toast.makeText(this, "Видео отключено — используется обычный фон", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     private fun chooseWallpaper() {
         val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -1577,6 +1643,18 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        if (requestCode == videoWallpaperRequestCode) {
+            try {
+                val permission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                contentResolver.takePersistableUriPermission(uri, permission)
+                wallpaperPrefs.edit().putString("custom_video_wallpaper_uri", uri.toString()).apply()
+                startTvVideoWallpaper(uri)
+                android.widget.Toast.makeText(this, "Видеофон установлен и зациклен", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this, "Не удалось сохранить доступ к видео. Выберите файл ещё раз.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (requestCode == musicRequestCode) {
             try {
                 val permission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION

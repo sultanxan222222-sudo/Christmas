@@ -1,10 +1,15 @@
 name: Build Winter Dream TV Launcher APK
 on:
   push:
-    branches: [ main, feature/home-cards-ice-clock-jingle, work/premium-christmas-dream, work/1.5.5-tcl-validation, work/tcl-reference-rebuild, work/winter-dream-tv-rebuild ]
+    branches: [ main, feature/home-cards-ice-clock-jingle, work/premium-christmas-dream, work/1.5.5-tcl-validation, work/tcl-reference-rebuild, work/winter-dream-tv-rebuild, work/winter-dream-tv-enhancements ]
+  pull_request:
+    branches: [ work/winter-dream-tv-rebuild ]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: winter-dream-tv-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -72,17 +77,21 @@ jobs:
           prerelease: false
           make_latest: true
           overwrite_files: true
+      - name: Verify TV APK package
+        run: |
+          test -s app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          ls -lh app/build/outputs/apk/tv/debug/app-tv-debug.apk
       - name: Upload phone APK
         uses: actions/upload-artifact@v4
         with:
           name: Christmas-Dream-Launcher-phone
           path: app/build/outputs/apk/phone/debug/app-phone-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
       - name: Upload TV APK
         uses: actions/upload-artifact@v4
         with:
-          name: Winter-Dream-TV-Launcher-1.6.0
+          name: Winter-Dream-TV-Launcher-1.6.1
           path: app/build/outputs/apk/tv/debug/app-tv-debug.apk
           if-no-files-found: error
           retention-days: 14
