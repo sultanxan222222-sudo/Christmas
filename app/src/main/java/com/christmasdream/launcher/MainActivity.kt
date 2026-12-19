@@ -38,7 +38,6 @@ import android.widget.TextView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -476,12 +475,8 @@ class MainActivity : Activity() {
             } else setImageResource(R.drawable.christmas_background_tv)
         }
         frame.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
-        tvVideoView = PlayerView(this).apply {
-            useController = false
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            setShutterBackgroundColor(Color.TRANSPARENT)
-            visibility = View.GONE
-        }
+        tvVideoView = layoutInflater.inflate(R.layout.tv_video_wallpaper, frame, false) as PlayerView
+        tvVideoView?.visibility = View.GONE
         frame.addView(tvVideoView, FrameLayout.LayoutParams(-1, -1))
         frame.addView(View(this).apply { setBackgroundColor(0x33030A18) }, FrameLayout.LayoutParams(-1, -1))
 
