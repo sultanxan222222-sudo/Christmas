@@ -310,7 +310,6 @@ class MainActivity : Activity() {
         frame.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
         val videoView = PlayerView(this).apply {
             useController = false
-            useTextureView = true
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             setShutterBackgroundColor(Color.TRANSPARENT)
             visibility = View.GONE
