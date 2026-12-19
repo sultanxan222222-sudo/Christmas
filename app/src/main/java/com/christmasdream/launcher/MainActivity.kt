@@ -39,6 +39,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
 
 class MainActivity : Activity() {
     private val red = Color.rgb(36, 132, 190)
@@ -56,6 +61,10 @@ class MainActivity : Activity() {
     private lateinit var wallpaperView: ImageView
     private val wallpaperPrefs by lazy { getSharedPreferences("christmas_dream_settings", MODE_PRIVATE) }
     private val wallpaperRequestCode = 4107
+    private val videoWallpaperRequestCode = 4109
+    private var wallpaperVideoPlayer: ExoPlayer? = null
+    private var wallpaperVideoView: PlayerView? = null
+    private var loadedVideoWallpaperUri: String? = null
     private val musicRequestCode = 4108
     private lateinit var rootFrame: FrameLayout
     private val newYearHandler = Handler(Looper.getMainLooper())
@@ -121,6 +130,7 @@ class MainActivity : Activity() {
         newYearHandler.removeCallbacks(newYearCheck)
         newYearHandler.post(newYearCheck)
         if (wallpaperPrefs.getBoolean("jingle_music_enabled", true)) musicPlayer.start(wallpaperPrefs.getString("custom_music_uri", null))
+        if (tvDashboard) startVideoWallpaperIfConfigured()
         if (tvDashboard) {
             newYearHandler.removeCallbacks(tvClockTicker)
             tvClockTicker.run()
@@ -171,6 +181,7 @@ class MainActivity : Activity() {
         newYearHandler.removeCallbacks(newYearCheck)
         newYearHandler.removeCallbacks(tvClockTicker)
         musicPlayer.pause()
+        wallpaperVideoPlayer?.pause()
         super.onPause()
     }
 
@@ -180,6 +191,11 @@ class MainActivity : Activity() {
         santaTts?.shutdown()
         santaTts = null
         musicPlayer.release()
+        wallpaperVideoView?.player = null
+        wallpaperVideoPlayer?.release()
+        wallpaperVideoPlayer = null
+        wallpaperVideoView = null
+        loadedVideoWallpaperUri = null
         super.onDestroy()
     }
 
@@ -463,6 +479,17 @@ class MainActivity : Activity() {
             } else setImageResource(R.drawable.christmas_background_tv)
         }
         frame.addView(wallpaperView, FrameLayout.LayoutParams(-1, -1))
+        wallpaperVideoView = PlayerView(this).apply {
+            useController = false
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            setKeepContentOnPlayerReset(true)
+            setShutterBackgroundColor(Color.TRANSPARENT)
+            alpha = 0f
+            isFocusable = false
+            isClickable = false
+            contentDescription = "Зацикленное новогоднее видео на фоне"
+        }
+        frame.addView(wallpaperVideoView, FrameLayout.LayoutParams(-1, -1))
         frame.addView(View(this).apply { setBackgroundColor(0x33030A18) }, FrameLayout.LayoutParams(-1, -1))
 
         val shell = LinearLayout(this).apply {
@@ -744,6 +771,8 @@ class MainActivity : Activity() {
         val musicEnabled = wallpaperPrefs.getBoolean("jingle_music_enabled", true)
         val options = arrayOf(
             "Сменить фоновое изображение",
+            "Выбрать новогоднее видео для фона",
+            "Отключить видеофон",
             "Фоновая музыка: " + if (musicEnabled) "ВКЛ" else "ВЫКЛ",
             "Выбрать дизайн ледяных часов",
             "Управление карточками"
@@ -753,9 +782,11 @@ class MainActivity : Activity() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> chooseWallpaper()
-                    1 -> toggleMusic()
-                    2 -> chooseClockSkin()
-                    3 -> { selected = "Карточки"; renderTv() }
+                    1 -> chooseVideoWallpaper()
+                    2 -> clearVideoWallpaper()
+                    3 -> toggleMusic()
+                    4 -> chooseClockSkin()
+                    5 -> { selected = "Карточки"; renderTv() }
                 }
             }
             .setNegativeButton("Закрыть", null)
@@ -1534,6 +1565,58 @@ class MainActivity : Activity() {
         )
     }
 
+
+    private fun chooseVideoWallpaper() {
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "video/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        try { startActivityForResult(picker, videoWallpaperRequestCode) }
+        catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Не удалось открыть выбор видео", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun startVideoWallpaperIfConfigured() {
+        if (!tvDashboard || isFinishing || isDestroyed) return
+        val saved = wallpaperPrefs.getString("custom_video_wallpaper_uri", null)
+        val view = wallpaperVideoView ?: return
+        if (saved.isNullOrBlank()) {
+            wallpaperVideoPlayer?.pause()
+            view.alpha = 0f
+            return
+        }
+        try {
+            val player = wallpaperVideoPlayer ?: ExoPlayer.Builder(this).build().also {
+                wallpaperVideoPlayer = it
+                view.player = it
+                it.volume = 0f
+                it.repeatMode = Player.REPEAT_MODE_ONE
+            }
+            if (loadedVideoWallpaperUri != saved) {
+                loadedVideoWallpaperUri = saved
+                player.setMediaItem(MediaItem.fromUri(android.net.Uri.parse(saved)))
+                player.prepare()
+            }
+            view.alpha = 1f
+            player.playWhenReady = true
+            player.play()
+        } catch (_: Exception) {
+            view.alpha = 0f
+            wallpaperPrefs.edit().remove("custom_video_wallpaper_uri").apply()
+            android.widget.Toast.makeText(this, "Видео не удалось открыть. Возвращён статичный фон.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun clearVideoWallpaper() {
+        wallpaperPrefs.edit().remove("custom_video_wallpaper_uri").apply()
+        wallpaperVideoPlayer?.pause()
+        wallpaperVideoView?.alpha = 0f
+        loadedVideoWallpaperUri = null
+        android.widget.Toast.makeText(this, "Видео фон отключён. Статичное изображение сохранено.", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     private fun chooseWallpaper() {
         val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -1577,6 +1660,19 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        if (requestCode == videoWallpaperRequestCode) {
+            try {
+                val permission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+                contentResolver.takePersistableUriPermission(uri, permission)
+                wallpaperPrefs.edit().putString("custom_video_wallpaper_uri", uri.toString()).apply()
+                loadedVideoWallpaperUri = null
+                startVideoWallpaperIfConfigured()
+                android.widget.Toast.makeText(this, "Новогоднее видео установлено на фон", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this, "Не удалось сохранить доступ к видео. Выберите файл из памяти телевизора или USB.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (requestCode == musicRequestCode) {
             try {
                 val permission = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
