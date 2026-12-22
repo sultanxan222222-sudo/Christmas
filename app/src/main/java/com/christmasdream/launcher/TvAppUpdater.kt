@@ -31,27 +31,29 @@ object TvAppUpdater {
                 }
                 val releases = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
                 connection.disconnect()
-                var release: org.json.JSONObject? = null
+                var latest: org.json.JSONObject? = null
+                var latestVersionCode = -1L
                 for (i in 0 until releases.length()) {
                     val candidate = releases.getJSONObject(i)
-                    if (candidate.optString("tag_name").startsWith("tv-") && candidate.optBoolean("prerelease")) { release = candidate; break }
+                    if (!candidate.optString("tag_name").startsWith("tv-") || !candidate.optBoolean("prerelease")) continue
+                    val candidateCode = Regex("versionCode\\s*=\\s*(\\d+)").find(candidate.optString("body"))?.groupValues?.get(1)?.toLongOrNull() ?: continue
+                    if (candidateCode > latestVersionCode) { latestVersionCode = candidateCode; latest = candidate }
                 }
-                val latest = release ?: throw IllegalStateException("Пока нет опубликованных TV-обновлений.")
-                val versionCode = Regex("versionCode\\s*=\\s*(\\d+)").find(latest.optString("body"))?.groupValues?.get(1)?.toLongOrNull()
-                    ?: throw IllegalStateException("В релизе отсутствует номер версии.")
+                val release = latest ?: throw IllegalStateException("Пока нет опубликованных TV-обновлений с корректным номером версии.")
+                val versionCode = latestVersionCode
                 val current = installedVersionCode(context)
                 if (versionCode <= current) {
                     (context as? android.app.Activity)?.runOnUiThread { Toast.makeText(context, "Установлена последняя версия.", Toast.LENGTH_LONG).show() }
                     return@thread
                 }
-                val assets = latest.getJSONArray("assets")
+                val assets = release.getJSONArray("assets")
                 var downloadUrl: String? = null
                 for (i in 0 until assets.length()) if (assets.getJSONObject(i).optString("name") == APK_NAME) downloadUrl = assets.getJSONObject(i).optString("browser_download_url")
                 val url = downloadUrl ?: throw IllegalStateException("APK обновления не найден в релизе.")
                 val activity = context as? android.app.Activity ?: return@thread
                 activity.runOnUiThread {
                     AlertDialog.Builder(activity).setTitle("Доступно обновление")
-                        .setMessage("Новая версия " + latest.optString("name") + " готова. Скачать и перейти к установке?")
+                        .setMessage("Новая версия " + release.optString("name") + " готова. Скачать и перейти к установке?")
                         .setPositiveButton("Скачать и установить") { _, _ -> downloadAndInstall(activity, url) }
                         .setNegativeButton("Позже", null).show()
                 }
