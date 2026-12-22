@@ -513,7 +513,7 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(10), dp(5), dp(9))
             elevation = dp(12).toFloat()
         }
-        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.70f).toInt()).apply {
+        shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.86f).toInt()).apply {
             rightMargin = (screenWidth * 0.013f).toInt()
         })
         nav.translationY = -(screenHeight * 0.0475f)
@@ -672,7 +672,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 background = tvSidebarBackground(active)
                 contentDescription = description
-                setPadding(dp(1), dp(2), dp(1), dp(2))
+                setPadding(dp(1), dp(1), dp(1), dp(1))
                 addView(ImageView(this@MainActivity).apply {
                     setImageResource(tvSidebarIcon(target))
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -680,14 +680,14 @@ class MainActivity : Activity() {
                         if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
                     )
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(30), dp(30)))
+                }, LinearLayout.LayoutParams(dp(27), dp(27)))
                 addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 2
                     minLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(-1, dp(25)))
+                }, LinearLayout.LayoutParams(-1, dp(20)))
             }
             item.setOnClickListener {
                 playGlassClink()
@@ -718,7 +718,7 @@ class MainActivity : Activity() {
                 v.background = tvSidebarBackground(focused)
             }
         }
-        nav.addView(more, LinearLayout.LayoutParams(-1, (resources.configuration.screenHeightDp.coerceAtLeast(480) * 0.06f).toInt()).apply { topMargin = dp(5) })
+        nav.addView(more, LinearLayout.LayoutParams(-1, (resources.configuration.screenHeightDp.coerceAtLeast(480) * 0.055f).toInt()).apply { topMargin = dp(5) })
 
         content.removeAllViews()
         if (selected != "Главная") {
