@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.widget.Toast
 import org.json.JSONArray
@@ -37,8 +39,7 @@ object TvAppUpdater {
                 val latest = release ?: throw IllegalStateException("Пока нет опубликованных TV-обновлений.")
                 val versionCode = Regex("versionCode\\s*=\\s*(\\d+)").find(latest.optString("body"))?.groupValues?.get(1)?.toLongOrNull()
                     ?: throw IllegalStateException("В релизе отсутствует номер версии.")
-                val info = context.packageManager.getPackageInfo(context.packageName, 0)
-                val current = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+                val current = installedVersionCode(context)
                 if (versionCode <= current) {
                     (context as? android.app.Activity)?.runOnUiThread { Toast.makeText(context, "Установлена последняя версия.", Toast.LENGTH_LONG).show() }
                     return@thread
@@ -60,7 +61,23 @@ object TvAppUpdater {
         }
     }
 
+    private fun installedVersionCode(context: Context): Long {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else legacyVersionCode(info)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun legacyVersionCode(info: android.content.pm.PackageInfo): Long = info.versionCode.toLong()
+
     private fun downloadAndInstall(context: Context, url: String) {
+        if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(context).setTitle("Разрешение на обновление")
+                .setMessage("Разрешите этому приложению устанавливать собственные обновления. Android откроет системные настройки; включите разрешение и повторите проверку.")
+                .setPositiveButton("Открыть настройки") { _, _ ->
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName)))
+                }.setNegativeButton("Отмена", null).show()
+            return
+        }
         Toast.makeText(context, "Скачиваем обновление…", Toast.LENGTH_LONG).show()
         thread {
             try {
@@ -85,11 +102,14 @@ object TvAppUpdater {
     }
 }
 
+@Suppress("DEPRECATION")
+private fun legacyConfirmationIntent(intent: Intent): Intent? = intent.getParcelableExtra(Intent.EXTRA_INTENT)
+
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                val confirmation: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                val confirmation: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else legacyConfirmationIntent(intent)
                 confirmation?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 if (confirmation != null) context.startActivity(confirmation)
             }
