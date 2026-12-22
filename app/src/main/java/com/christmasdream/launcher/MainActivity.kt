@@ -675,13 +675,12 @@ class MainActivity : Activity() {
                 setPadding(dp(1), dp(1), dp(1), dp(1))
                 addView(ImageView(this@MainActivity).apply {
                     setImageResource(tvSidebarIcon(target))
+                    // Preserve the complete full-color Blender icon in the sidebar.
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    setPadding(dp(5), dp(5), dp(5), dp(5))
-                    imageTintList = android.content.res.ColorStateList.valueOf(
-                        if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
-                    )
+                    adjustViewBounds = true
+                    setPadding(dp(1), dp(1), dp(1), dp(1))
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(34), dp(34)))
+                }, LinearLayout.LayoutParams(dp(42), dp(42)))
                 addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
@@ -738,10 +737,10 @@ class MainActivity : Activity() {
 
     private fun tvSidebarIcon(target: String): Int = when (target) {
         "Главная" -> R.drawable.sidebar_home
-        "ТВ" -> R.drawable.category_tv
-        "Фильмы" -> R.drawable.category_movies
+        "ТВ" -> R.drawable.sidebar_tv
+        "Фильмы" -> R.drawable.sidebar_movies
         "Сериалы" -> R.drawable.sidebar_movies
-        "Игры" -> R.drawable.category_games
+        "Игры" -> R.drawable.sidebar_games
         "Музыка" -> R.drawable.sidebar_music
         "Все приложения" -> R.drawable.sidebar_apps
         "Настройки" -> R.drawable.sidebar_settings
