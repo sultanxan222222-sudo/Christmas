@@ -26,6 +26,17 @@ android {
             minSdk = 26
         }
     }
+    signingConfigs {
+        create("stableUpdate") {
+            storeFile = file(System.getenv("TV_RELEASE_KEYSTORE_PATH") ?: "missing-tv-release-key.jks")
+            storePassword = System.getenv("TV_RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("TV_RELEASE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("TV_RELEASE_KEY_PASSWORD") ?: ""
+        }
+    }
+    buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("stableUpdate") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
