@@ -67,11 +67,13 @@ jobs:
             - праздничная тема, снег, часы, музыка и новогодний сюрприз.
 
             TV APK собран автоматически GitHub Actions. Совместимость с конкретными телевизорами и поддержка видеоформатов зависят от прошивки и декодеров устройства.
-          files: app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          files: app/build/outputs/apk/tv/debug/Winter-Dream-TV-Launcher.apk
           draft: false
           prerelease: false
           make_latest: true
           overwrite_files: true
+      - name: Prepare TV update APK filename
+        run: cp app/build/outputs/apk/tv/debug/app-tv-debug.apk app/build/outputs/apk/tv/debug/Winter-Dream-TV-Launcher.apk
       - name: Publish TV update release
         if: github.ref == 'refs/heads/work/winter-dream-tv-next'
         uses: softprops/action-gh-release@v2
