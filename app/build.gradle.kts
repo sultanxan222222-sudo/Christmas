@@ -20,7 +20,7 @@ android {
         create("tv") {
             dimension = "device"
             applicationIdSuffix = ".tv"
-            versionCode = (System.getenv("TV_VERSION_CODE")?.toIntOrNull() ?: 100020)
+            versionCode = (System.getenv("TV_VERSION_CODE")?.toIntOrNull()?.plus(100000) ?: 100020)
             versionName = "1.6.4"
             versionNameSuffix = "-tv"
             minSdk = 26
