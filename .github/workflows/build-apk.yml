@@ -48,6 +48,8 @@ jobs:
           curl -fL --retry 3 "https://images.pexels.com/photos/29615964/pexels-photo-29615964.jpeg?auto=compress&cs=tinysrgb&w=1400" -o app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
           file app/src/main/res/drawable-nodpi/christmas_background_*.jpg app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
       - name: Build phone and TV variants
+        env:
+          TV_VERSION_CODE: ${{ github.run_number + 100000 }}
         run: gradle --no-daemon assemblePhoneDebug assembleTvDebug
       - name: Publish public TV release
         if: github.ref == 'refs/heads/main'
@@ -83,9 +85,9 @@ jobs:
           name: Winter Dream TV ${{ github.run_number }}
           body: |
             Автоматическое обновление Winter Dream TV.
-            versionCode=20
+            versionCode=${{ github.run_number + 100000 }}
             Установка выполняется из приложения с подтверждением Android.
-          files: app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          files: app/build/outputs/apk/tv/debug/Winter-Dream-TV-Launcher.apk
           draft: false
           prerelease: true
           make_latest: false
