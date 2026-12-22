@@ -30,7 +30,7 @@ jobs:
       - name: Install orchestral music renderer
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fluidsynth timgm6mb-soundfont ffmpeg
+          sudo apt-get install -y --no-install-recommends fluidsynth timgm6mb-soundfont ffmpeg blender
           python -m pip install --user pretty_midi
       - name: Render three-minute orchestral Jingle Bells
         run: |
@@ -47,6 +47,14 @@ jobs:
           curl -fL --retry 3 "https://www.hintergrundbilder-pc.de/hintergrundbilder-weihnachten-03-bilder/bilder-1920x1080/weihnachten-044.jpg" -o app/src/main/res/drawable-nodpi/christmas_background_tv.jpg
           curl -fL --retry 3 "https://images.pexels.com/photos/29615964/pexels-photo-29615964.jpeg?auto=compress&cs=tinysrgb&w=1400" -o app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
           file app/src/main/res/drawable-nodpi/christmas_background_*.jpg app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
+      - name: Render real 3D Blender navigation icons
+        run: |
+          blender --version
+          blender --background --python tools/blender_winter_scene.py
+          test -s app/src/main/res/drawable-nodpi/sidebar_home.png
+          test -s app/src/main/res/drawable-nodpi/sidebar_settings.png
+          test -s app/src/main/res/drawable-nodpi/category_tv.png
+          file app/src/main/res/drawable-nodpi/sidebar_*.png app/src/main/res/drawable-nodpi/category_*.png
       - name: Build phone and TV variants
         env:
           TV_VERSION_CODE: ${{ github.run_number }}
