@@ -239,7 +239,7 @@ def render_icon(kind, filename):
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
     icon_base(kind);icon_shape(kind)
     bpy.ops.object.camera_add(location=(0,-4.4,2.6))
-    c=bpy.context.object;c.data.type='ORTHO';c.data.ortho_scale=2.8
+    c=bpy.context.object;c.data.type='ORTHO';c.data.ortho_scale=3.65
     c.rotation_euler=(Vector((0,0,.2))-c.location).to_track_quat('-Z','Y').to_euler();scene.camera=c
     bpy.ops.object.light_add(type='AREA',location=(-2,-3,4));bpy.context.object.data.energy=520;bpy.context.object.data.shape='DISK';bpy.context.object.data.size=4
     bpy.ops.object.light_add(type='AREA',location=(2,1,2));bpy.context.object.data.energy=300;bpy.context.object.data.color=(.2,.65,1)
