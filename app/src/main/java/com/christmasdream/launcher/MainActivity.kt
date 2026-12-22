@@ -1544,6 +1544,7 @@ class MainActivity : Activity() {
 
     private fun settings() {
         heading("НАСТРОЙКИ ПРАЗДНИЧНОГО ЭКРАНА")
+        if (packageName.endsWith(".tv")) actionCard("⬇   Проверить обновления") { TvAppUpdater.check(this) }
         val info = label("❄  Рождественская красно-белая тема\n\n✦  Снежные эффекты на фоне\n\n🎮  Управление пультом: стрелки, OK и Back\n\n📱  Сенсорное управление поддерживается\n\n🛡  Системные приложения и прошивка не изменяются", 15f, wine)
         info.background = shape(0xDDF8F3EA.toInt(), 22, 0xAAFFFFFF.toInt())
         info.setPadding(dp(18), dp(18), dp(18), dp(18))
