@@ -165,7 +165,8 @@ area("Moonlight",(1,-8,9),1800,(.42,.68,1),8,(0,0,1))
 area("Cottage warm bounce",(-5,-3,4),500,(1,.48,.2),4,(-5,0,1))
 area("Tree rim",(0,3,7),1100,(.22,.58,1),5,(0,0,2))
 scene=bpy.context.scene
-scene.render.engine='BLENDER_EEVEE_NEXT'
+available_engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items}
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in available_engines else 'BLENDER_EEVEE'
 scene.eevee.taa_render_samples=48
 scene.render.resolution_x=1920;scene.render.resolution_y=1080;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG';scene.render.film_transparent=False
