@@ -47,19 +47,6 @@ jobs:
           curl -fL --retry 3 "https://www.hintergrundbilder-pc.de/hintergrundbilder-weihnachten-03-bilder/bilder-1920x1080/weihnachten-044.jpg" -o app/src/main/res/drawable-nodpi/christmas_background_tv.jpg
           curl -fL --retry 3 "https://images.pexels.com/photos/29615964/pexels-photo-29615964.jpeg?auto=compress&cs=tinysrgb&w=1400" -o app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
           file app/src/main/res/drawable-nodpi/christmas_background_*.jpg app/src/main/res/drawable-nodpi/christmas_tree_feature.jpg
-      - name: Prepare stable Android signing key
-        env:
-          TV_RELEASE_KEYSTORE_BASE64: ${{ secrets.TV_RELEASE_KEYSTORE_BASE64 }}
-          TV_RELEASE_STORE_PASSWORD: ${{ secrets.TV_RELEASE_STORE_PASSWORD }}
-          TV_RELEASE_KEY_ALIAS: ${{ secrets.TV_RELEASE_KEY_ALIAS }}
-          TV_RELEASE_KEY_PASSWORD: ${{ secrets.TV_RELEASE_KEY_PASSWORD }}
-        run: |
-          test -n "$TV_RELEASE_KEYSTORE_BASE64" || { echo "::error::Set the four TV_RELEASE_* Actions secrets using the supplied signing setup bundle."; exit 1; }
-          echo "$TV_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/winter-dream-tv-release.jks"
-          echo "TV_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/winter-dream-tv-release.jks" >> "$GITHUB_ENV"
-          echo "TV_RELEASE_STORE_PASSWORD=$TV_RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "TV_RELEASE_KEY_ALIAS=$TV_RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "TV_RELEASE_KEY_PASSWORD=$TV_RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Build phone and TV variants
         env:
           TV_VERSION_CODE: ${{ github.run_number + 100000 }}
@@ -95,7 +82,7 @@ jobs:
         with:
           tag_name: tv-${{ github.run_number }}
           target_commitish: work/winter-dream-tv-next
-          name: Winter Dream TV ${{ github.run_number }}
+          name: Winter Dream TV 1.6.4 (${{ github.run_number }})
           body: |
             Автоматическое обновление Winter Dream TV.
             versionCode=${{ github.run_number + 100000 }}
@@ -115,7 +102,7 @@ jobs:
       - name: Upload TV APK
         uses: actions/upload-artifact@v4
         with:
-          name: Winter-Dream-TV-Launcher-1.6.2
+          name: Winter-Dream-TV-Launcher-1.6.4
           path: app/build/outputs/apk/tv/debug/app-tv-debug.apk
           if-no-files-found: error
           retention-days: 14
