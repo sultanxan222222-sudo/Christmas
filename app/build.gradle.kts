@@ -21,21 +21,10 @@ android {
             dimension = "device"
             applicationIdSuffix = ".tv"
             versionCode = (System.getenv("TV_VERSION_CODE")?.toIntOrNull() ?: 100020)
-            versionName = "1.6.3"
+            versionName = "1.6.4"
             versionNameSuffix = "-tv"
             minSdk = 26
         }
-    }
-    signingConfigs {
-        create("stableUpdate") {
-            storeFile = file(System.getenv("TV_RELEASE_KEYSTORE_PATH") ?: "missing-tv-release-key.jks")
-            storePassword = System.getenv("TV_RELEASE_STORE_PASSWORD") ?: ""
-            keyAlias = System.getenv("TV_RELEASE_KEY_ALIAS") ?: ""
-            keyPassword = System.getenv("TV_RELEASE_KEY_PASSWORD") ?: ""
-        }
-    }
-    buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("stableUpdate") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
