@@ -72,6 +72,22 @@ jobs:
           prerelease: false
           make_latest: true
           overwrite_files: true
+      - name: Publish TV update release
+        if: github.ref == 'refs/heads/work/winter-dream-tv-next'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tv-${{ github.run_number }}
+          target_commitish: work/winter-dream-tv-next
+          name: Winter Dream TV ${{ github.run_number }}
+          body: |
+            Автоматическое обновление Winter Dream TV.
+            versionCode=20
+            Установка выполняется из приложения с подтверждением Android.
+          files: app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          draft: false
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
       - name: Upload phone APK
         uses: actions/upload-artifact@v4
         with:
