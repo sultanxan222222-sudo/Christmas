@@ -676,11 +676,12 @@ class MainActivity : Activity() {
                 addView(ImageView(this@MainActivity).apply {
                     setImageResource(tvSidebarIcon(target))
                     scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(dp(5), dp(5), dp(5), dp(5))
                     imageTintList = android.content.res.ColorStateList.valueOf(
                         if (active) 0xFF83E9FF.toInt() else 0xFFF3F8FF.toInt()
                     )
                     contentDescription = description
-                }, LinearLayout.LayoutParams(dp(27), dp(27)))
+                }, LinearLayout.LayoutParams(dp(34), dp(34)))
                 addView(label(target, 8.5f, if (active) 0xFF9CEBFF.toInt() else 0xFFF3F8FF.toInt(), true).apply {
                     gravity = Gravity.CENTER
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
@@ -736,25 +737,25 @@ class MainActivity : Activity() {
 
 
     private fun tvSidebarIcon(target: String): Int = when (target) {
-        "Главная" -> R.drawable.ic_home
-        "ТВ" -> R.drawable.ic_tv
-        "Фильмы" -> R.drawable.ic_movies
-        "Сериалы" -> R.drawable.ic_series
-        "Игры" -> R.drawable.ic_games
-        "Музыка" -> R.drawable.ic_music
-        "Все приложения" -> R.drawable.ic_apps
-        "Настройки" -> R.drawable.ic_settings
-        else -> R.drawable.ic_apps
+        "Главная" -> R.drawable.sidebar_home
+        "ТВ" -> R.drawable.category_tv
+        "Фильмы" -> R.drawable.category_movies
+        "Сериалы" -> R.drawable.sidebar_movies
+        "Игры" -> R.drawable.category_games
+        "Музыка" -> R.drawable.sidebar_music
+        "Все приложения" -> R.drawable.sidebar_apps
+        "Настройки" -> R.drawable.sidebar_settings
+        else -> R.drawable.sidebar_apps
     }
 
     private fun tvCategoryIcon(target: String): Int = when (target) {
-        "ТВ" -> R.drawable.ic_tv
-        "Фильмы" -> R.drawable.ic_movies
-        "Сериалы" -> R.drawable.ic_series
-        "Игры" -> R.drawable.ic_games
-        "Музыка" -> R.drawable.ic_music
+        "ТВ" -> R.drawable.category_tv
+        "Фильмы" -> R.drawable.category_movies
+        "Сериалы" -> R.drawable.sidebar_movies
+        "Игры" -> R.drawable.category_games
+        "Музыка" -> R.drawable.category_music
         "Фото" -> R.drawable.ic_photo
-        else -> R.drawable.ic_apps
+        else -> R.drawable.category_apps
     }
 
     private fun tvSidebarBackground(active: Boolean): GradientDrawable =
