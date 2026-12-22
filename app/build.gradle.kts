@@ -20,8 +20,8 @@ android {
         create("tv") {
             dimension = "device"
             applicationIdSuffix = ".tv"
-            versionCode = 19
-            versionName = "1.6.2"
+            versionCode = 20
+            versionName = "1.6.3"
             versionNameSuffix = "-tv"
             minSdk = 26
         }
