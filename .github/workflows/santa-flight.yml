@@ -36,10 +36,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install Blender for ready-made model animation rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
       - name: Prepare CC0 3D character sprites
         run: |
           python3 -m pip install --quiet Pillow
           python3 santa-flight/scripts/prepare_art.py
+          blender -b --python santa-flight/scripts/render_reindeer.py
       - name: Build debug APK
         run: gradle --no-daemon :santa-flight:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
