@@ -62,8 +62,11 @@ private class GameView(context: android.content.Context) : View(context) {
     private fun drawSky(c:Canvas,w:Float,h:Float){
         p.shader=android.graphics.LinearGradient(0f,0f,0f,h,Color.rgb(5,13,44),Color.rgb(22,55,99),android.graphics.Shader.TileMode.CLAMP);c.drawRect(0f,0f,w,h,p);p.shader=null
         color(Color.WHITE); for(i in 0..65){val x=((i*173f+time*3)%w);val y=(i*67f% (h*.68f));c.drawCircle(x,y,if(i%5==0)2.2f else 1f,p)}
-        color(Color.rgb(255,244,198));c.drawCircle(w*.78f,h*.19f,h*.105f,p)
-        color(Color.rgb(255,255,225));c.drawCircle(w*.75f,h*.16f,h*.105f,p)
+        // One moon only: a single warm disk with subtle craters.
+        color(Color.rgb(255,239,190));c.drawCircle(w*.79f,h*.19f,h*.082f,p)
+        color(Color.rgb(225,207,158));c.drawCircle(w*.765f,h*.165f,h*.012f,p)
+        c.drawCircle(w*.815f,h*.215f,h*.009f,p)
+        c.drawCircle(w*.805f,h*.145f,h*.006f,p)
     }
     private fun drawCity(c:Canvas,w:Float,h:Float){
         val base=h*.79f
@@ -85,17 +88,71 @@ private class GameView(context: android.content.Context) : View(context) {
     }
     private fun drawSnowball(c:Canvas,w:Float,h:Float){color(Color.WHITE);c.drawCircle(snowX*w,snowY*h,10f,p);color(Color.rgb(185,215,244));c.drawCircle(snowX*w-3,snowY*h-3,3f,p)}
     private fun drawSanta(c:Canvas,w:Float,h:Float){
-        val x=w*.24f;val y=santaY*h
-        c.save();c.translate(x,y)
-        color(Color.rgb(130,20,35));c.drawRoundRect(RectF(-52f,8f,52f,27f),8f,8f,p)
-        color(Color.rgb(190,20,35));c.drawRoundRect(RectF(-20f,-5f,35f,13f),10f,10f,p)
-        color(Color.rgb(245,245,245));c.drawCircle(15f,-18f,13f,p)
-        color(Color.rgb(210,30,40));val hat=android.graphics.Path().apply{moveTo(3f,-26f);lineTo(28f,-27f);lineTo(18f,-48f);close()};c.drawPath(hat,p)
-        color(Color.WHITE);c.drawCircle(18f,-48f,4f,p)
-        color(Color.rgb(240,180,105));c.drawCircle(17f,-18f,3f,p)
-        color(Color.rgb(235,25,40));c.drawRect(-45f,18f,-33f,34f,p);c.drawRect(35f,18f,47f,34f,p)
-        color(Color.rgb(255,255,255));c.drawCircle(-45f,34f,5f,p);c.drawCircle(47f,34f,5f,p)
-        if(caught){c.rotate(90f);color(Color.WHITE);p.textSize=22f;p.typeface=Typeface.DEFAULT_BOLD;c.drawText("ОЙ!",-8f,-62f,p); if((blink%1f)<.22f){color(Color.BLACK);c.drawRect(8f,-22f,12f,-20f,p)}}
+        val x=w*.24f; val y=santaY*h
+        c.save()
+        c.translate(x,y)
+        val unit=h/720f
+        c.scale(unit,unit)
+
+        // Sleigh: curved red body and visible metal runners, not a flat bed.
+        val runner=android.graphics.Path().apply {
+            moveTo(-112f,54f); cubicTo(-100f,78f,-52f,82f,12f,73f)
+            cubicTo(58f,68f,82f,76f,96f,88f)
+        }
+        p.style=Paint.Style.STROKE; p.strokeWidth=6f; p.strokeCap=Paint.Cap.ROUND
+        color(Color.rgb(224,195,132)); c.drawPath(runner,p); p.style=Paint.Style.FILL
+        val sleigh=android.graphics.Path().apply {
+            moveTo(-104f,12f); cubicTo(-72f,28f,34f,29f,80f,7f)
+            lineTo(65f,48f); cubicTo(18f,65f,-70f,60f,-96f,43f); close()
+        }
+        color(Color.rgb(170,18,35)); c.drawPath(sleigh,p)
+        color(Color.rgb(245,198,91)); p.style=Paint.Style.STROKE; p.strokeWidth=5f
+        c.drawPath(sleigh,p); p.style=Paint.Style.FILL
+        color(Color.rgb(255,224,145)); c.drawCircle(-65f,29f,4f,p); c.drawCircle(45f,28f,4f,p)
+
+        // Santa's red coat and bent legs, clearly separate from the sleigh.
+        color(Color.rgb(190,22,38)); c.drawRoundRect(RectF(-30f,-20f,42f,28f),18f,18f,p)
+        color(Color.rgb(245,235,220)); c.drawRect(-29f,18f,39f,25f,p)
+        color(Color.rgb(115,24,27)); c.drawRoundRect(RectF(-18f,20f,8f,48f),8f,8f,p)
+        c.drawRoundRect(RectF(20f,18f,46f,43f),8f,8f,p)
+        color(Color.rgb(35,28,30)); c.drawRoundRect(RectF(-23f,42f,12f,51f),5f,5f,p)
+        c.drawRoundRect(RectF(35f,37f,61f,46f),5f,5f,p)
+
+        // Neck and face in profile.
+        color(Color.rgb(238,174,126)); c.drawRoundRect(RectF(16f,-48f,38f,-25f),8f,8f,p)
+        color(Color.rgb(239,177,130)); c.drawOval(RectF(5f,-82f,53f,-35f),p)
+        color(Color.rgb(55,35,28)); c.drawCircle(39f,-65f,3.2f,p)
+        color(Color.rgb(225,139,99)); c.drawCircle(51f,-54f,4f,p)
+
+        // Full white beard, distinct from the face and body.
+        color(Color.rgb(250,248,239))
+        val beard=android.graphics.Path().apply {
+            moveTo(12f,-53f); cubicTo(2f,-42f,10f,-23f,28f,-20f)
+            cubicTo(47f,-21f,54f,-39f,46f,-52f)
+            lineTo(37f,-46f); lineTo(27f,-50f); close()
+        }
+        c.drawPath(beard,p)
+        c.drawCircle(18f,-38f,8f,p); c.drawCircle(34f,-35f,9f,p)
+
+        // Red pointed Santa hat with a white brim and pom-pom.
+        color(Color.rgb(190,20,37))
+        val hat=android.graphics.Path().apply {
+            moveTo(7f,-75f); cubicTo(8f,-102f,39f,-112f,58f,-91f)
+            lineTo(47f,-76f); close()
+        }
+        c.drawPath(hat,p)
+        color(Color.WHITE); c.drawRoundRect(RectF(5f,-81f,54f,-72f),5f,5f,p)
+        c.drawCircle(59f,-91f,7f,p)
+
+        // Reins extending forward from the sleigh.
+        color(Color.rgb(215,177,105)); p.style=Paint.Style.STROKE; p.strokeWidth=2.5f
+        c.drawLine(70f,5f,112f,-8f,p); c.drawLine(69f,12f,112f,0f,p)
+        p.style=Paint.Style.FILL
+
+        if(caught){
+            c.rotate(90f); color(Color.WHITE); p.textSize=24f
+            p.typeface=Typeface.DEFAULT_BOLD; c.drawText("ОЙ!",-8f,-120f,p)
+        }
         c.restore()
     }
     private fun drawHud(c:Canvas,w:Float,h:Float){
