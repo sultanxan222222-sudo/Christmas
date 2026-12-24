@@ -115,10 +115,13 @@ private class GameView(context: android.content.Context) : View(context) {
         val santaHeight = h*.34f
         val santaWidth = santaHeight * santaSide!!.width / santaSide!!.height
 
-        // Four staggered pairs: eight matching 3D-rendered reindeer cutouts.
+        // Four staggered pairs: eight 3D-rendered reindeer cutouts.
+        // Small phase-shifted vertical movement gives the team a flying rhythm.
+        val flightPhase = time + caughtTime
         for (pair in 0..3) {
             val x = w*(.045f + pair*.082f)
-            val y = centerY - deerHeight*.52f + (pair%2)*h*.025f
+            val bounce = sin(flightPhase*8f + pair*.85f) * h*.008f
+            val y = centerY - deerHeight*.52f + (pair%2)*h*.025f + bounce
             val back = RectF(x+w*.018f,y+h*.035f,x+w*.018f+deerWidth*.91f,y+h*.035f+deerHeight*.91f)
             val front = RectF(x,y,x+deerWidth,y+deerHeight)
             p.alpha = 190
@@ -127,11 +130,13 @@ private class GameView(context: android.content.Context) : View(context) {
             c.drawBitmap(reindeerSide!!,null,front,p)
         }
 
+        // Santa and sleigh gently follow the flight path.
+        val bodyBob = sin(flightPhase*4.5f) * h*.004f
         // Santa is drawn first; the sleigh overlaps his lower body so he appears seated.
-        val santaRect = RectF(w*.565f,centerY-santaHeight*.91f,w*.565f+santaWidth,centerY-santaHeight*.91f+santaHeight)
+        val santaRect = RectF(w*.565f,centerY-santaHeight*.91f+bodyBob,w*.565f+santaWidth,centerY-santaHeight*.91f+santaHeight+bodyBob)
         if (caught && santaFront != null) {
             val frontW = santaHeight * santaFront!!.width / santaFront!!.height
-            val frontRect = RectF(w*.605f,centerY-santaHeight*.95f,w*.605f+frontW,centerY-santaHeight*.95f+santaHeight)
+            val frontRect = RectF(w*.605f,centerY-santaHeight*.95f+bodyBob,w*.605f+frontW,centerY-santaHeight*.95f+santaHeight+bodyBob)
             c.save()
             c.rotate(sin(caughtTime*8f)*3f,frontRect.centerX(),frontRect.centerY())
             c.drawBitmap(santaFront!!,null,frontRect,p)
@@ -140,7 +145,7 @@ private class GameView(context: android.content.Context) : View(context) {
             c.drawBitmap(santaSide!!,null,santaRect,p)
         }
 
-        val sleighRect = RectF(w*.405f,centerY-sleighHeight*.20f,w*.405f+sleighWidth,centerY-sleighHeight*.20f+sleighHeight)
+        val sleighRect = RectF(w*.405f,centerY-sleighHeight*.20f+bodyBob,w*.405f+sleighWidth,centerY-sleighHeight*.20f+sleighHeight+bodyBob)
         c.drawBitmap(sleighSide!!,null,sleighRect,p)
 
         // Reins link the front of the sleigh to the lead pair.
