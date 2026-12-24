@@ -28,6 +28,8 @@ private class GameView(context: android.content.Context) : View(context) {
     private val santaFront = loadSprite("santa_front")
     private val sleighSide = loadSprite("sleigh_side")
     private val reindeerSide = loadSprite("reindeer_side")
+    private val reindeerGallop = (0 until 12).mapNotNull { loadSprite("reindeer_gallop_$it") }
+    private var wireImpact = 0f
 
     private fun loadSprite(name: String): Bitmap? {
         val id = resources.getIdentifier(name, "drawable", context.packageName)
@@ -58,7 +60,8 @@ private class GameView(context: android.content.Context) : View(context) {
             wireX-=dt*.24f; snowX-=dt*.38f; giftCooldown=max(0f,giftCooldown-dt)
             if(wireX<-.1f){wireX=1.2f;wireY=.42f+(time%3f)*.1f}
             if(snowX<-.1f){snowX=1.25f;snowY=.22f+(time%4f)*.12f}
-            if(abs(wireX-.65f)<.035f && abs(wireY-santaY)<.14f){caught=true;caughtTime=0f}
+            wireImpact = max(0f, wireImpact - dt * 2.8f)
+            if(abs(wireX-.65f)<.035f && abs(wireY-santaY)<.14f){caught=true;caughtTime=0f;wireImpact=1f}
             if(abs(snowX-.65f)<.035f && abs(snowY-santaY)<.13f){lives--;snowX=1.3f;if(lives<=0)gameOver=true}
         } else if(caught) { caughtTime+=dt; blink+=dt; if(caughtTime>2.2f){caught=false; lives--; wireX=1.3f;if(lives<=0)gameOver=true} }
         drawSky(c,w,h)
@@ -94,8 +97,21 @@ private class GameView(context: android.content.Context) : View(context) {
     }
     private fun drawWire(c:Canvas,w:Float,h:Float){
         val x=wireX*w; val y=wireY*h
-        color(Color.DKGRAY);p.strokeWidth=3f;c.drawLine(x-55,y,x+55,y-8,p)
-        color(Color.rgb(190,205,220));c.drawRect(x-60,y-15,x-55,y+12,p);c.drawRect(x+55,y-22,x+60,y+8,p)
+        val path=android.graphics.Path()
+        val phase=time+caughtTime
+        for(i in 0..20){
+            val t=i/20f
+            val envelope=sin(t*PI.toFloat())
+            val sag=10f*envelope
+            val wave=sin(phase*4.2f-t*7.5f)*envelope*(2.5f+wireImpact*13f)
+            val px=x-55f+t*110f
+            val py=y-8f*t+sag+wave
+            if(i==0) path.moveTo(px,py) else path.lineTo(px,py)
+        }
+        p.color=Color.rgb(83,68,57);p.style=Paint.Style.STROKE;p.strokeWidth=4f;p.strokeCap=Paint.Cap.ROUND
+        c.drawPath(path,p)
+        p.color=Color.rgb(190,205,220);p.style=Paint.Style.FILL
+        c.drawRect(x-60,y-15,x-55,y+12,p);c.drawRect(x+55,y-22,x+60,y+8,p)
     }
     private fun drawSnowball(c:Canvas,w:Float,h:Float){color(Color.WHITE);c.drawCircle(snowX*w,snowY*h,10f,p);color(Color.rgb(185,215,244));c.drawCircle(snowX*w-3,snowY*h-3,3f,p)}
     private fun drawSanta(c:Canvas,w:Float,h:Float){
@@ -107,36 +123,46 @@ private class GameView(context: android.content.Context) : View(context) {
     }
 
     private fun drawModelTeam(c:Canvas,w:Float,h:Float){
-        val centerY = santaY*h
-        val deerHeight = h*.29f
-        val deerWidth = deerHeight * reindeerSide!!.width / reindeerSide!!.height
-        val sleighHeight = h*.255f
-        val sleighWidth = sleighHeight * sleighSide!!.width / sleighSide!!.height
-        val santaHeight = h*.34f
-        val santaWidth = santaHeight * santaSide!!.width / santaSide!!.height
+        val centerY=santaY*h
+        val deerSprite=reindeerGallop.firstOrNull() ?: reindeerSide!!
+        val deerHeight=h*.255f
+        val deerWidth=deerHeight*deerSprite.width/deerSprite.height
+        val sleighHeight=h*.255f
+        val sleighWidth=sleighHeight*sleighSide!!.width/sleighSide!!.height
+        val santaHeight=h*.27f
+        val santaWidth=santaHeight*santaSide!!.width/santaSide!!.height
+        val flightPhase=time+caughtTime
 
-        // Four staggered pairs: eight 3D-rendered reindeer cutouts.
-        // Small phase-shifted vertical movement gives the team a flying rhythm.
-        val flightPhase = time + caughtTime
-        for (pair in 0..3) {
-            val x = w*(.045f + pair*.082f)
-            val bounce = sin(flightPhase*8f + pair*.85f) * h*.008f
-            val y = centerY - deerHeight*.52f + (pair%2)*h*.025f + bounce
-            val back = RectF(x+w*.018f,y+h*.035f,x+w*.018f+deerWidth*.91f,y+h*.035f+deerHeight*.91f)
-            val front = RectF(x,y,x+deerWidth,y+deerHeight)
-            p.alpha = 190
-            c.drawBitmap(reindeerSide!!,null,back,p)
-            p.alpha = 255
-            c.drawBitmap(reindeerSide!!,null,front,p)
+        // Eight copies of the ready-made Quaternius rigged reindeer.
+        // Each uses a different frame offset from the original Gallop animation.
+        for(pair in 0..3){
+            for(side in 0..1){
+                val x=w*(.025f+pair*.083f)
+                val bob=sin(flightPhase*7.5f+pair*.8f+side*.55f)*h*.004f
+                val y=centerY-deerHeight*.50f+(side*.045f)*h+bob
+                val rect=RectF(x,y,x+deerWidth,y+deerHeight)
+                val frameIndex=if(reindeerGallop.isNotEmpty())
+                    ((flightPhase*12f+pair*2.1f+side*1.25f).toInt().floorMod(reindeerGallop.size))
+                    else 0
+                val sprite=reindeerGallop.getOrNull(frameIndex) ?: reindeerSide!!
+                p.alpha=if(side==0) 205 else 255
+                // The team flies toward the left side of the screen.
+                c.save()
+                c.scale(-1f,1f,rect.centerX(),rect.centerY())
+                c.drawBitmap(sprite,null,rect,p)
+                c.restore()
+            }
         }
+        p.alpha=255
 
-        // Santa and sleigh gently follow the flight path.
-        val bodyBob = sin(flightPhase*4.5f) * h*.004f
-        // Santa is drawn first; the sleigh overlaps his lower body so he appears seated.
-        val santaRect = RectF(w*.565f,centerY-santaHeight*.91f+bodyBob,w*.565f+santaWidth,centerY-santaHeight*.91f+santaHeight+bodyBob)
-        if (caught && santaFront != null) {
-            val frontW = santaHeight * santaFront!!.width / santaFront!!.height
-            val frontRect = RectF(w*.605f,centerY-santaHeight*.95f+bodyBob,w*.605f+frontW,centerY-santaHeight*.95f+santaHeight+bodyBob)
+        val bodyBob=sin(flightPhase*4.5f)*h*.003f
+        // Put Santa down inside the seat; the sleigh's front rim overlaps his legs.
+        val santaRect=RectF(w*.535f,centerY-santaHeight*.70f+bodyBob,
+            w*.535f+santaWidth,centerY-santaHeight*.70f+santaHeight+bodyBob)
+        if(caught && santaFront!=null){
+            val frontW=santaHeight*santaFront!!.width/santaFront!!.height
+            val frontRect=RectF(w*.565f,centerY-santaHeight*.72f+bodyBob,
+                w*.565f+frontW,centerY-santaHeight*.72f+santaHeight+bodyBob)
             c.save()
             c.rotate(sin(caughtTime*8f)*3f,frontRect.centerX(),frontRect.centerY())
             c.drawBitmap(santaFront!!,null,frontRect,p)
@@ -145,24 +171,25 @@ private class GameView(context: android.content.Context) : View(context) {
             c.drawBitmap(santaSide!!,null,santaRect,p)
         }
 
-        val sleighRect = RectF(w*.405f,centerY-sleighHeight*.20f+bodyBob,w*.405f+sleighWidth,centerY-sleighHeight*.20f+sleighHeight+bodyBob)
+        val sleighRect=RectF(w*.405f,centerY-sleighHeight*.20f+bodyBob,
+            w*.405f+sleighWidth,centerY-sleighHeight*.20f+sleighHeight+bodyBob)
         c.drawBitmap(sleighSide!!,null,sleighRect,p)
 
-        // Reins link the front of the sleigh to the lead pair.
-        p.color = Color.rgb(214,176,111)
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = max(2f,h*.0025f)
-        c.drawLine(w*.43f,centerY-h*.035f,w*.31f,centerY-h*.075f,p)
-        c.drawLine(w*.43f,centerY-h*.005f,w*.30f,centerY-h*.025f,p)
-        p.style = Paint.Style.FILL
+        // Reins from the sleigh to the lead reindeer.
+        p.color=Color.rgb(214,176,111)
+        p.style=Paint.Style.STROKE
+        p.strokeWidth=max(2f,h*.0025f)
+        val reins=android.graphics.Path().apply{
+            moveTo(w*.43f,centerY-h*.035f)
+            quadTo(w*.36f,centerY-h*.09f,w*.29f,centerY-h*.075f)
+        }
+        c.drawPath(reins,p)
+        p.style=Paint.Style.FILL
 
         if(caught){
-            p.color = Color.WHITE
-            p.textSize = h*.038f
-            p.typeface = Typeface.DEFAULT_BOLD
+            p.color=Color.WHITE;p.textSize=h*.038f;p.typeface=Typeface.DEFAULT_BOLD
             c.drawText("ОЙ!",w*.70f,centerY-h*.25f,p)
-            p.textSize = h*.027f
-            p.typeface = Typeface.DEFAULT
+            p.textSize=h*.027f;p.typeface=Typeface.DEFAULT
             c.drawText("Санта запутался!",w*.57f,centerY-h*.34f,p)
         }
     }
@@ -242,7 +269,7 @@ private class GameView(context: android.content.Context) : View(context) {
     }
     override fun onTouchEvent(e:MotionEvent):Boolean{
         if(e.action==MotionEvent.ACTION_DOWN || e.action==MotionEvent.ACTION_MOVE){
-            if(gameOver){score=0;lives=3;gameOver=false;time=0f;wireX=1.3f;snowX=1.6f;return true}
+            if(gameOver){score=0;lives=3;gameOver=false;time=0f;wireImpact=0f;wireX=1.3f;snowX=1.6f;return true}
             targetY=(e.y/height).coerceIn(.18f,.72f)
             if(e.x>width*.55f && giftCooldown<=0f){score+=10;giftCooldown=1.2f}
             return true
