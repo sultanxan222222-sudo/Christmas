@@ -96,22 +96,65 @@ private class GameView(context: android.content.Context) : View(context) {
         color(Color.rgb(214,231,247));c.drawRect(0f,base,w,h,p)
     }
     private fun drawWire(c:Canvas,w:Float,h:Float){
-        val x=wireX*w; val y=wireY*h
-        val path=android.graphics.Path()
-        val phase=time+caughtTime
-        for(i in 0..20){
-            val t=i/20f
-            val envelope=sin(t*PI.toFloat())
-            val sag=10f*envelope
-            val wave=sin(phase*4.2f-t*7.5f)*envelope*(2.5f+wireImpact*13f)
-            val px=x-55f+t*110f
-            val py=y-8f*t+sag+wave
-            if(i==0) path.moveTo(px,py) else path.lineTo(px,py)
+        // The obstacle is a clothesline stretched between TWO separate rooftops.
+        // The whole pair of houses scrolls together from right to left.
+        val center=wireX*w
+        val leftRoofX=center-w*.29f
+        val rightRoofX=center+w*.29f
+        val roofY=wireY*h+h*.105f
+        val antennaTopY=wireY*h
+
+        // Left house: wall, pitched roof and antenna fixed to the roof peak.
+        color(Color.rgb(38,48,70))
+        c.drawRect(leftRoofX-w*.14f,roofY,leftRoofX+w*.025f,h*.91f,p)
+        val leftRoof=android.graphics.Path().apply{
+            moveTo(leftRoofX-w*.16f,roofY+2f)
+            lineTo(leftRoofX-w*.07f,roofY-h*.055f)
+            lineTo(leftRoofX+w*.04f,roofY+2f)
+            close()
         }
-        p.color=Color.rgb(83,68,57);p.style=Paint.Style.STROKE;p.strokeWidth=4f;p.strokeCap=Paint.Cap.ROUND
-        c.drawPath(path,p)
-        p.color=Color.rgb(190,205,220);p.style=Paint.Style.FILL
-        c.drawRect(x-60,y-15,x-55,y+12,p);c.drawRect(x+55,y-22,x+60,y+8,p)
+        color(Color.rgb(74,54,51));c.drawPath(leftRoof,p)
+        color(Color.rgb(255,208,112))
+        c.drawRect(leftRoofX-w*.105f,roofY+h*.035f,leftRoofX-w*.055f,roofY+h*.085f,p)
+        // Right house.
+        color(Color.rgb(31,43,65))
+        c.drawRect(rightRoofX-w*.025f,roofY,rightRoofX+w*.14f,h*.91f,p)
+        val rightRoof=android.graphics.Path().apply{
+            moveTo(rightRoofX-w*.04f,roofY+2f)
+            lineTo(rightRoofX+w*.07f,roofY-h*.055f)
+            lineTo(rightRoofX+w*.16f,roofY+2f)
+            close()
+        }
+        color(Color.rgb(82,59,52));c.drawPath(rightRoof,p)
+        color(Color.rgb(255,208,112))
+        c.drawRect(rightRoofX+w*.045f,roofY+h*.035f,rightRoofX+w*.095f,roofY+h*.085f,p)
+
+        // Antennas are mounted on the roof peaks, not floating in the sky.
+        p.color=Color.rgb(170,184,199);p.style=Paint.Style.STROKE
+        p.strokeWidth=max(3f,w*.002f);p.strokeCap=Paint.Cap.ROUND
+        c.drawLine(leftRoofX,roofY,leftRoofX,antennaTopY,p)
+        c.drawLine(leftRoofX-w*.018f,antennaTopY+h*.012f,leftRoofX+w*.018f,antennaTopY+h*.012f,p)
+        c.drawLine(rightRoofX,roofY,rightRoofX,antennaTopY,p)
+        c.drawLine(rightRoofX-w*.018f,antennaTopY+h*.012f,rightRoofX+w*.018f,antennaTopY+h*.012f,p)
+
+        // One continuous, sagging clothesline tied between the two antenna tips.
+        val rope=android.graphics.Path()
+        val phase=time+caughtTime
+        for(i in 0..36){
+            val t=i/36f
+            val sag=sin(t*PI.toFloat())*h*.025f
+            val wave=sin(phase*4.2f-t*8.5f)*sin(t*PI.toFloat())*(h*.004f+wireImpact*h*.018f)
+            val px=leftRoofX+t*(rightRoofX-leftRoofX)
+            val py=antennaTopY+sag+wave
+            if(i==0) rope.moveTo(px,py) else rope.lineTo(px,py)
+        }
+        p.color=Color.rgb(61,49,43);p.style=Paint.Style.STROKE
+        p.strokeWidth=max(3f,h*.004f);p.strokeCap=Paint.Cap.ROUND
+        c.drawPath(rope,p)
+        p.style=Paint.Style.FILL
+        color(Color.rgb(219,226,235))
+        c.drawCircle(leftRoofX,antennaTopY,4f,p)
+        c.drawCircle(rightRoofX,antennaTopY,4f,p)
     }
     private fun drawSnowball(c:Canvas,w:Float,h:Float){color(Color.WHITE);c.drawCircle(snowX*w,snowY*h,10f,p);color(Color.rgb(185,215,244));c.drawCircle(snowX*w-3,snowY*h-3,3f,p)}
     private fun drawSanta(c:Canvas,w:Float,h:Float){
