@@ -80,7 +80,7 @@ fill_data=bpy.data.lights.new("Fill","AREA");fill_data.energy=450;fill_data.size
 fill=bpy.data.objects.new("Fill",fill_data);scene.collection.objects.link(fill)
 fill.location=center+Vector((span,span,span))
 fill.rotation_euler=(center-fill.location).to_track_quat("-Z","Y").to_euler()
-scene.world.color=(0.8,0.8,0.8)
+if scene.world is None:\n    scene.world=bpy.data.worlds.new("SantaFlightWorld")\nscene.world.color=(0.8,0.8,0.8)
 
 # Render evenly spaced frames from the real Gallop action.
 frames=12
