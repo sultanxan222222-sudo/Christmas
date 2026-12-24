@@ -142,7 +142,7 @@ private class GameView(context: android.content.Context) : View(context) {
                 val y=centerY-deerHeight*.50f+(side*.045f)*h+bob
                 val rect=RectF(x,y,x+deerWidth,y+deerHeight)
                 val frameIndex=if(reindeerGallop.isNotEmpty())
-                    ((flightPhase*12f+pair*2.1f+side*1.25f).toInt().floorMod(reindeerGallop.size))
+                    Math.floorMod((flightPhase*12f+pair*2.1f+side*1.25f).toInt(),reindeerGallop.size)
                     else 0
                 val sprite=reindeerGallop.getOrNull(frameIndex) ?: reindeerSide!!
                 p.alpha=if(side==0) 205 else 255
