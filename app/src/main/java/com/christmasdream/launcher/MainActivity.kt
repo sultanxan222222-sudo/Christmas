@@ -516,7 +516,8 @@ class MainActivity : Activity() {
         shell.addView(nav, LinearLayout.LayoutParams((screenWidth * 0.095f).toInt(), (screenHeight * 0.86f).toInt()).apply {
             rightMargin = (screenWidth * 0.013f).toInt()
         })
-        nav.translationY = -(screenHeight * 0.0475f)
+        // Keep the full-height sidebar inside the TV screen; do not shift it upward.
+        nav.translationY = 0f
 
         val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
