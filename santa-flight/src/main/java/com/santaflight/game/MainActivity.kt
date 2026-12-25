@@ -168,22 +168,21 @@ private class GameView(context: android.content.Context) : View(context) {
     private fun drawModelTeam(c:Canvas,w:Float,h:Float){
         val centerY=santaY*h
         val deerSprite=reindeerGallop.firstOrNull() ?: reindeerSide!!
-        val deerHeight=h*.255f
+        val deerHeight=h*.235f
         val deerWidth=deerHeight*deerSprite.width/deerSprite.height
-        val sleighHeight=h*.255f
+        val sleighHeight=h*.245f
         val sleighWidth=sleighHeight*sleighSide!!.width/sleighSide!!.height
-        val santaHeight=h*.27f
+        val santaHeight=h*.205f
         val santaWidth=santaHeight*santaSide!!.width/santaSide!!.height
         val flightPhase=time+caughtTime
 
-        // The sleigh is in front; the reindeer follow behind it.
-        // The whole team travels left, so the reindeer are placed to the right
-        // of the sleigh and their rendered left-facing profile is kept unflipped.
+        // Flight direction is left: sleigh leads on the left, reindeer follow on the right.
+        // The source reindeer side sprite faces right, so it is used without mirroring.
         for(pair in 0..3){
             for(side in 0..1){
-                val x=w*(.59f+pair*.075f)
+                val x=w*(.60f+pair*.078f)
                 val bob=sin(flightPhase*7.5f+pair*.8f+side*.55f)*h*.004f
-                val y=centerY-deerHeight*.50f+(side*.045f)*h+bob
+                val y=centerY-deerHeight*.50f+(side*.042f)*h+bob
                 val rect=RectF(x,y,x+deerWidth,y+deerHeight)
                 val frameIndex=if(reindeerGallop.isNotEmpty())
                     Math.floorMod((flightPhase*12f+pair*2.1f+side*1.25f).toInt(),reindeerGallop.size)
@@ -196,13 +195,22 @@ private class GameView(context: android.content.Context) : View(context) {
         p.alpha=255
 
         val bodyBob=sin(flightPhase*4.5f)*h*.003f
-        // Santa sits inside the sleigh and looks back toward the reindeer.
-        val santaRect=RectF(w*.405f,centerY-santaHeight*.70f+bodyBob,
-            w*.405f+santaWidth,centerY-santaHeight*.70f+santaHeight+bodyBob)
+        // Draw the sleigh first; its raised front and side hide Santa's lower body,
+        // making the existing side-view character read as seated rather than standing.
+        val sleighRect=RectF(w*.235f,centerY-sleighHeight*.16f+bodyBob,
+            w*.235f+sleighWidth,centerY-sleighHeight*.16f+sleighHeight+bodyBob)
+        c.save()
+        c.scale(-1f,1f,sleighRect.centerX(),sleighRect.centerY())
+        c.drawBitmap(sleighSide!!,null,sleighRect,p)
+        c.restore()
+
+        // Santa sits low in the seat, facing right toward the reindeer behind him.
+        val santaRect=RectF(w*.355f,centerY-santaHeight*.63f+bodyBob,
+            w*.355f+santaWidth,centerY-santaHeight*.63f+santaHeight+bodyBob)
         if(caught && santaFront!=null){
             val frontW=santaHeight*santaFront!!.width/santaFront!!.height
-            val frontRect=RectF(w*.425f,centerY-santaHeight*.72f+bodyBob,
-                w*.425f+frontW,centerY-santaHeight*.72f+santaHeight+bodyBob)
+            val frontRect=RectF(w*.385f,centerY-santaHeight*.63f+bodyBob,
+                w*.385f+frontW,centerY-santaHeight*.63f+santaHeight+bodyBob)
             c.save()
             c.rotate(sin(caughtTime*8f)*3f,frontRect.centerX(),frontRect.centerY())
             c.drawBitmap(santaFront!!,null,frontRect,p)
@@ -211,24 +219,26 @@ private class GameView(context: android.content.Context) : View(context) {
             c.drawBitmap(santaSide!!,null,santaRect,p)
         }
 
-        // Sleigh leads the formation, ahead of the reindeer.
-        val sleighRect=RectF(w*.245f,centerY-sleighHeight*.20f+bodyBob,
-            w*.245f+sleighWidth,centerY-sleighHeight*.20f+sleighHeight+bodyBob)
-        c.save()
-        c.scale(-1f,1f,sleighRect.centerX(),sleighRect.centerY())
-        c.drawBitmap(sleighSide!!,null,sleighRect,p)
-        c.restore()
-
-        // Reins run backward from the sleigh to the reindeer following behind.
-        p.color=Color.rgb(214,176,111)
+        // Two visible reins start at Santa's hands and run back to the lead deer.
+        p.color=Color.rgb(224,187,119)
         p.style=Paint.Style.STROKE
-        p.strokeWidth=max(2f,h*.0025f)
-        val reins=android.graphics.Path().apply{
-            moveTo(w*.49f,centerY-h*.035f)
-            quadTo(w*.55f,centerY-h*.09f,w*.64f,centerY-h*.075f)
+        p.strokeWidth=max(2.5f,h*.003f)
+        p.strokeCap=Paint.Cap.ROUND
+        val reinA=android.graphics.Path().apply{
+            moveTo(w*.465f,centerY-h*.045f+bodyBob)
+            quadTo(w*.55f,centerY-h*.10f+bodyBob,w*.655f,centerY-h*.075f)
         }
-        c.drawPath(reins,p)
+        val reinB=android.graphics.Path().apply{
+            moveTo(w*.465f,centerY-h*.020f+bodyBob)
+            quadTo(w*.555f,centerY-h*.065f+bodyBob,w*.655f,centerY-h*.035f)
+        }
+        c.drawPath(reinA,p)
+        c.drawPath(reinB,p)
         p.style=Paint.Style.FILL
+        // Small gloved hands visibly grip the reins at their starting points.
+        color(Color.rgb(248,242,224))
+        c.drawCircle(w*.465f,centerY-h*.045f+bodyBob,max(3f,h*.008f),p)
+        c.drawCircle(w*.465f,centerY-h*.020f+bodyBob,max(3f,h*.008f),p)
 
         if(caught){
             p.color=Color.WHITE;p.textSize=h*.038f;p.typeface=Typeface.DEFAULT_BOLD
