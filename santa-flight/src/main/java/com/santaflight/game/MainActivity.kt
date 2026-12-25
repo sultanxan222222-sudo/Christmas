@@ -176,10 +176,10 @@ private class GameView(context: android.content.Context) : View(context) {
         val santaWidth=santaHeight*santaSide!!.width/santaSide!!.height
         val flightPhase=time+caughtTime
 
-        // The sleigh leads toward the left; the reindeer follow behind on the right.
+        // Reindeer are IN FRONT, on the left. The sleigh follows behind on the right.
         for(pair in 0..3){
             for(side in 0..1){
-                val x=w*(.60f+pair*.078f)
+                val x=w*(.16f+pair*.078f)
                 val bob=sin(flightPhase*7.5f+pair*.8f+side*.55f)*h*.004f
                 val y=centerY-deerHeight*.50f+(side*.042f)*h+bob
                 val rect=RectF(x,y,x+deerWidth,y+deerHeight)
@@ -188,56 +188,61 @@ private class GameView(context: android.content.Context) : View(context) {
                     else 0
                 val sprite=reindeerGallop.getOrNull(frameIndex) ?: reindeerSide!!
                 p.alpha=if(side==0) 205 else 255
+                c.save()
+                c.scale(-1f,1f,rect.centerX(),rect.centerY())
                 c.drawBitmap(sprite,null,rect,p)
+                c.restore()
             }
         }
         p.alpha=255
 
         val bodyBob=sin(flightPhase*4.5f)*h*.003f
 
-        // Santa is placed low in the seat and faces back toward the reindeer.
-        // The sleigh is drawn over his lower body so he visibly sits inside it.
-        val santaRect=RectF(w*.355f,centerY-santaHeight*.63f+bodyBob,
-            w*.355f+santaWidth,centerY-santaHeight*.63f+santaHeight+bodyBob)
+        // Santa sits in the trailing sleigh and looks left, toward the reindeer.
+        val santaRect=RectF(w*.655f,centerY-santaHeight*.63f+bodyBob,
+            w*.655f+santaWidth,centerY-santaHeight*.63f+santaHeight+bodyBob)
         if(caught && santaFront!=null){
             val frontW=santaHeight*santaFront!!.width/santaFront!!.height
-            val frontRect=RectF(w*.385f,centerY-santaHeight*.63f+bodyBob,
-                w*.385f+frontW,centerY-santaHeight*.63f+santaHeight+bodyBob)
+            val frontRect=RectF(w*.68f,centerY-santaHeight*.63f+bodyBob,
+                w*.68f+frontW,centerY-santaHeight*.63f+santaHeight+bodyBob)
             c.save()
             c.rotate(sin(caughtTime*8f)*3f,frontRect.centerX(),frontRect.centerY())
             c.drawBitmap(santaFront!!,null,frontRect,p)
             c.restore()
         } else {
+            c.save()
+            c.scale(-1f,1f,santaRect.centerX(),santaRect.centerY())
             c.drawBitmap(santaSide!!,null,santaRect,p)
+            c.restore()
         }
 
-        // Sleigh in front of Santa, with the raised rim covering his legs.
-        val sleighRect=RectF(w*.235f,centerY-sleighHeight*.16f+bodyBob,
-            w*.235f+sleighWidth,centerY-sleighHeight*.16f+sleighHeight+bodyBob)
+        // Sleigh follows behind the reindeer; its raised rim hides Santa's lower body.
+        val sleighRect=RectF(w*.555f,centerY-sleighHeight*.16f+bodyBob,
+            w*.555f+sleighWidth,centerY-sleighHeight*.16f+sleighHeight+bodyBob)
         c.save()
         c.scale(-1f,1f,sleighRect.centerX(),sleighRect.centerY())
         c.drawBitmap(sleighSide!!,null,sleighRect,p)
         c.restore()
 
-        // Two reins start at Santa's hands and extend backward to the lead deer.
+        // Reins run forward from Santa's hands to the reindeer in front.
         p.color=Color.rgb(224,187,119)
         p.style=Paint.Style.STROKE
         p.strokeWidth=max(2.5f,h*.003f)
         p.strokeCap=Paint.Cap.ROUND
         val reinA=android.graphics.Path().apply{
-            moveTo(w*.465f,centerY-h*.045f+bodyBob)
-            quadTo(w*.55f,centerY-h*.10f+bodyBob,w*.655f,centerY-h*.075f)
+            moveTo(w*.665f,centerY-h*.045f+bodyBob)
+            quadTo(w*.57f,centerY-h*.10f+bodyBob,w*.465f,centerY-h*.075f)
         }
         val reinB=android.graphics.Path().apply{
-            moveTo(w*.465f,centerY-h*.020f+bodyBob)
-            quadTo(w*.555f,centerY-h*.065f+bodyBob,w*.655f,centerY-h*.035f)
+            moveTo(w*.665f,centerY-h*.020f+bodyBob)
+            quadTo(w*.57f,centerY-h*.065f+bodyBob,w*.465f,centerY-h*.035f)
         }
         c.drawPath(reinA,p)
         c.drawPath(reinB,p)
         p.style=Paint.Style.FILL
         color(Color.rgb(248,242,224))
-        c.drawCircle(w*.465f,centerY-h*.045f+bodyBob,max(3f,h*.008f),p)
-        c.drawCircle(w*.465f,centerY-h*.020f+bodyBob,max(3f,h*.008f),p)
+        c.drawCircle(w*.665f,centerY-h*.045f+bodyBob,max(3f,h*.008f),p)
+        c.drawCircle(w*.665f,centerY-h*.020f+bodyBob,max(3f,h*.008f),p)
 
         if(caught){
             p.color=Color.WHITE;p.textSize=h*.038f;p.typeface=Typeface.DEFAULT_BOLD
